@@ -32,23 +32,24 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
         $canUpload = $user ? (
-            $user->hasRole(['super_admin', 'Admin', 'kasubbag', 'pengolah_data', 'penelaah_kebijakan', 'operasional'])
-            || $user->can('create_archive')
+            $user->can('create_archive')
             || $user->can('upload-dokumen')
         ) : false;
+        $canManageUsers = $user?->can('manage_users') ?? false;
 
         return [
             ...parent::share($request),
             'auth' => [
                 'user' => $user ? array_merge($user->toArray(), [
                     'roles' => $user->getRoleNames(),
-                    'permissions' => $user->getAllPermissions()->pluck('name'),
+                    'permissions' => $user->getDirectPermissions()->pluck('name'),
                     'subbagian' => $user->subbagian,
                     'rank_grade' => $user->rank_grade,
                     'position_title' => $user->position_title,
                     'nrp_nip' => $user->nrp_nip,
                     'is_active' => (bool) $user->is_active,
                     'canUpload' => $canUpload,
+                    'canManageUsers' => $canManageUsers,
                 ]) : null,
             ],
             'pendingUploadsCount' => $canUpload ? PendingUpload::pending()->count() : 0,
