@@ -39,7 +39,9 @@ export default function AuthenticatedLayout({ children }) {
     const user = auth.user;
     const isDesktop = useMediaQuery('(min-width:1200px)');
     const [mobileOpen, setMobileOpen] = useState(false);
-    const navigationItems = getDashboardMenuItems(user, pendingUploadsCount);
+    const menuItems = getDashboardMenuItems(user, pendingUploadsCount);
+    const navigationItems = menuItems.filter((item) => item.group !== 'support');
+    const supportItems = menuItems.filter((item) => item.group === 'support');
 
     return (
         <ThemeProvider theme={theme}>
@@ -49,6 +51,7 @@ export default function AuthenticatedLayout({ children }) {
                 <DashboardTopbar
                     drawerWidth={drawerWidth}
                     isDesktop={isDesktop}
+                    mobileMenuOpen={mobileOpen}
                     onMenuClick={() => setMobileOpen(true)}
                     user={user}
                 />
@@ -56,6 +59,7 @@ export default function AuthenticatedLayout({ children }) {
                     drawerWidth={drawerWidth}
                     isDesktop={isDesktop}
                     navigationItems={navigationItems}
+                    supportItems={supportItems}
                     onClose={() => setMobileOpen(false)}
                     open={isDesktop || mobileOpen}
                 />
