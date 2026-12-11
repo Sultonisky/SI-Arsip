@@ -78,17 +78,17 @@ export default function Index({ users, roles, permissions, filters }) {
 
             <div className="px-4 pt-3 sm:px-6 lg:px-8">
                 <div className="flex items-center justify-between">
-                    <h2 className="text-xl font-semibold leading-tight text-gray-900">
+                    <h2 className="text-2xl font-semibold leading-tight tracking-tight text-slate-900">
                         Manajemen Pengguna
                     </h2>
-                    <PrimaryButton className="bg-siarsip-terracotta hover:bg-[#851C0C] focus:bg-[#851C0C] active:bg-siarsip-terracottaDark">
+                    <PrimaryButton className="bg-siarsip-terracotta hover:bg-siarsip-terracottaDark focus:bg-siarsip-terracottaDark active:bg-siarsip-terracottaDark">
                         + Tambah Pengguna
                     </PrimaryButton>
                 </div>
             </div>
 
-            <div className="py-12">
-                <div className="max-w-7xl mx-auto sm:px-6 lg:px-8">
+            <div className="pt-6 pb-8">
+                <div className="w-full px-4 sm:px-6 lg:px-8">
                     <div className="bg-white overflow-hidden shadow-sm sm:rounded-xl border border-gray-200">
                         <div className="p-6 text-gray-700">
                             <form
