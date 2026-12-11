@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\User;
+use App\Services\AuditRequestMetadata;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,6 +17,8 @@ use Spatie\Permission\Models\Role;
 class UserController extends Controller
 {
     private const ROLE_NAMES = ['Super Admin', 'Admin', 'User'];
+
+    public function __construct(private AuditRequestMetadata $requestMetadata) {}
 
     public function index(Request $request): Response
     {
@@ -164,6 +168,7 @@ class UserController extends Controller
 
         $user->syncRoles([$validated['role']]);
         $user->syncPermissions($validated['permissions']);
+        $this->recordAccessChange($request, $actor, $user, 'user.access_updated', ['role', 'permissions']);
 
         return back()->with('success', 'Akses pengguna berhasil diperbarui.');
     }
@@ -196,9 +201,34 @@ class UserController extends Controller
         }
 
         $user->syncPermissions($validated['permissions']);
+        $this->recordAccessChange($request, $actor, $user, 'user.permissions_updated', ['permissions']);
 
         return redirect()
             ->route('permissions.index', ['user_id' => $user->id])
             ->with('success', 'Permission pengguna berhasil diperbarui.');
+    }
+
+    /**
+     * @param  array<int, string>  $changedFields
+     */
+    private function recordAccessChange(
+        Request $request,
+        User $actor,
+        User $target,
+        string $action,
+        array $changedFields
+    ): void {
+        AuditLog::query()->create([
+            'user_id' => $actor->getKey(),
+            'actor_name' => $actor->name,
+            'action' => $action,
+            'method' => 'MODEL',
+            'status_code' => 200,
+            'subject_type' => 'user',
+            'subject_id' => (string) $target->getKey(),
+            'changed_fields' => $changedFields,
+            'created_at' => now(),
+            ...$this->requestMetadata->fromRequest($request),
+        ]);
     }
 }
