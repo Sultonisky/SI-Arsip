@@ -15,7 +15,7 @@ export default function DashboardIndex({ archiveSummary }) {
         <>
             <Head title="Beranda" />
 
-            <Box sx={{ maxWidth: 1440, mx: 'auto', px: { xs: 2, sm: 3, lg: 4 }, py: 4 }}>
+            <Box sx={{ width: '100%', px: { xs: 2, sm: 3, lg: 4 }, py: 3 }}>
                 <Stack spacing={3}>
                     <Box>
                         <Typography
