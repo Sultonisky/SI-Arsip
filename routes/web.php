@@ -3,11 +3,11 @@
 use App\Http\Controllers\ArchiveFileController;
 use App\Http\Controllers\ArchiveYearController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\GuideController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UploadController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
 Route::get('/', function () {
     return redirect()->route('dashboard');
@@ -17,8 +17,13 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware('auth')
     ->name('dashboard');
 
+Route::middleware('auth')->group(function () {
+    Route::get('/panduan', [GuideController::class, 'index'])->name('guide');
+    Route::get('/panduan/download', [GuideController::class, 'download'])->name('guide.download');
+});
+
 Route::get('/faq', function () {
-    return Inertia::render('Dashboard/Faq/Index');
+    return redirect()->route('guide');
 })->middleware('auth')->name('faq');
 
 Route::middleware('auth')->group(function () {
