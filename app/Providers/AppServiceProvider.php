@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Vite;
@@ -22,8 +23,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Gate::before(function ($user, string $ability) {
-            return $user->hasRole('super_admin') ? true : null;
+        Gate::before(function (User $user, string $ability): ?bool {
+            return $user->hasRole('Super Admin') ? true : null;
         });
 
         Vite::prefetch(concurrency: 3);
