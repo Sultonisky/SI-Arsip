@@ -5,9 +5,9 @@ import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
 import GuestLayout from '@/Layouts/GuestLayout';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 
-export default function Login({ status, canResetPassword }) {
+export default function Login({ status }) {
     const [showPassword, setShowPassword] = useState(false);
     const { data, setData, post, processing, errors, reset } = useForm({
         email: '',
@@ -111,14 +111,6 @@ export default function Login({ status, canResetPassword }) {
                         </span>
                     </label>
 
-                    {canResetPassword && (
-                        <Link
-                            href={route('password.request')}
-                            className="rounded text-sm font-medium text-siarsip-kemhanBrick transition-colors hover:text-siarsip-kemhanBrickHover hover:underline hover:underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-siarsip-kemhanBrick/20 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
-                        >
-                            Forgot your password?
-                        </Link>
-                    )}
                 </div>
 
                 <PrimaryButton className="w-full !rounded-xl !bg-siarsip-kemhanBrick !text-white !shadow-none transition-transform hover:-translate-y-0.5 hover:!bg-siarsip-kemhanBrick focus:!bg-siarsip-kemhanBrick active:translate-y-0 active:!bg-siarsip-kemhanBrick focus:!ring-slate-500 focus:!ring-offset-white" disabled={processing} loading={processing}>
