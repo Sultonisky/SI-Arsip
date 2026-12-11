@@ -14,12 +14,15 @@ Dokumen ini memuat panduan operasional penggunaan sistem bagi seluruh personel p
 
 ## 2. Peran dan Hak Akses Pengguna
 
-Sistem membedakan wewenang operasional ke dalam dua tingkat hak akses:
+Sistem menyediakan tiga role. Role `Admin` dan `User` hanya mengelompokkan akun; hak atas fitur ditentukan oleh permission yang diberikan langsung kepada masing-masing pengguna.
 
 | Peran (Role) | Ruang Lingkup Wewenang |
 | :--- | :--- |
-| **Pegawai / Pengguna (Viewer)** | - Mengakses dan menelusuri katalog arsip berdasarkan Tahun Anggaran.<br>- Melakukan pencarian naskah dinas secara instan.<br>- Membuka pratinjau (*in-app preview*) dokumen naskah dinas.<br>- Mengunduh salinan berkas kedinasan resmi.<br>- Mengajukan usulan unggahan arsip baru untuk diverifikasi. |
-| **Administrator Arsip (Admin)** | - Memiliki seluruh wewenang peran Pegawai/Pengguna.<br>- Mengelola direktori master Tahun Anggaran (tambah, perbarui, nonaktifkan).<br>- Melakukan verifikasi, persetujuan (*approve*), atau penolakan (*reject*) atas berkas yang diajukan staf.<br>- Mengelola data pengguna dan penugasan peran (*role management*).<br>- Mengelola pembaruan metadata dan pemeliharaan katalog. |
+| **Super Admin** | Dapat melakukan semua tindakan tanpa perlu diberi permission satu per satu. |
+| **Admin** | Tidak otomatis mendapat akses fitur dari role. Permission seperti mengelola pengguna, arsip, atau upload ditetapkan per akun. |
+| **User** | Tidak otomatis mendapat akses fitur dari role. Permission ditetapkan per akun, sama seperti Admin. |
+
+Karena permission melekat pada pengguna, dua akun dengan role yang sama dapat memiliki hak akses berbeda. Pengguna yang memiliki permission `manage_users` dapat mengatur role dan permission akun lain, tetapi hanya Super Admin yang dapat memberikan role Super Admin atau permission `manage_users`.
 
 ---
 
@@ -38,7 +41,7 @@ Setelah berhasil masuk, sistem menampilkan halaman Dasbor yang memuat:
   - **Arsip:** Akses utama menuju repositori dokumen per tahun anggaran.
   - **Pengajuan / Upload:** Modul pengunggahan dan pemantauan status berkas usulan.
   - **FAQ:** Halaman petunjuk teknis dan tanya-jawab umum.
-  - **Manajemen Pengguna (Khusus Admin):** Panel pengaturan hak akses pengguna.
+  - **Manajemen Pengguna:** Panel pengaturan hak akses, tersedia bagi Super Admin dan pengguna yang memiliki permission `manage_users`.
   - **Menu Profil:** Akses pengaturan akun personel dan tombol keluar (*logout*).
 
 ### 3.3. Penelusuran Direktori Arsip Tahunan
@@ -64,8 +67,8 @@ Setiap baris dokumen pada tabel arsip menyediakan dua fungsi tindakan:
 - **Unduh Dokumen:**
   - Klik tombol **Unduh** untuk menyimpan salinan berkas fisik (format PDF/Office) ke media penyimpanan komputer Anda.
 
-### 3.6. Alur Pengajuan Unggah Arsip Baru (Staf / Pengusul)
-Personel yang hendak mendokumentasikan naskah dinas baru dapat mengajukan berkas melalui langkah berikut:
+### 3.6. Alur Pengajuan Unggah Arsip Baru
+Pengguna dengan permission `create_archive` atau `upload-dokumen` dapat mengajukan berkas melalui langkah berikut:
 1. Buka menu **Upload** atau klik tombol **Ajukan Arsip Baru**.
 2. Lengkapi formulir metadata berkas:
    - **Judul Dokumen:** Cantumkan perihal atau judul resmi dokumen kedinasan.
@@ -77,19 +80,20 @@ Personel yang hendak mendokumentasikan naskah dinas baru dapat mengajukan berkas
 3. Klik tombol **Kirim Pengajuan**.
 4. Berkas akan tercatat dengan status **Pending (Menunggu Persetujuan)**. Progres peninjauan dapat dipantau melalui tabel riwayat pengajuan.
 
-### 3.7. Verifikasi dan Persetujuan Dokumen (Administrator Arsip)
-Administrator arsip bertanggung jawab memverifikasi keabsahan data sebelum naskah dinas dipublikasikan ke katalog umum:
+### 3.7. Verifikasi dan Persetujuan Dokumen
+Pengguna dengan permission `approve_archive` atau `manage-arsip` dapat memverifikasi keabsahan data sebelum naskah dinas dipublikasikan ke katalog umum:
 1. Buka menu **Antrean Pengajuan** pada modul Upload.
 2. Pilih berkas yang berstatus *Pending* untuk memeriksa metadata dan meninjau isi lampiran berkas.
 3. Ambil tindakan:
    - **Setujui (Approve):** Berkas dinyatakan valid dan secara otomatis dipindahkan ke direktori arsip publik sesuai tahun dan klasifikasinya.
    - **Tolak (Reject):** Berkas ditolak apabila ditemukan ketidaksesuaian data atau salah klasifikasi, disertai catatan alasan penolakan agar staf pengusul dapat memperbaikinya.
 
-### 3.8. Pengelolaan Pengguna dan Wewenang (Administrator)
+### 3.8. Pengelolaan Pengguna dan Wewenang
 1. Buka menu **Pengguna (Users)**.
-2. Administrator dapat meninjau seluruh akun personel yang terdaftar di sistem.
-3. Lakukan penyesuaian hak akses (*Role*) antara wewenang **Pegawai** atau **Administrator**.
-4. Simpan perubahan untuk memperbarui hak akses pengguna terkait.
+2. Super Admin atau pengguna dengan permission `manage_users` dapat meninjau akun.
+3. Tetapkan satu role (`Super Admin`, `Admin`, atau `User`) dan pilih permission langsung untuk akun tersebut.
+4. Akun non-Super Admin tidak dapat memberikan role Super Admin atau permission `manage_users`.
+5. Simpan perubahan untuk memperbarui hak akses pengguna terkait.
 
 ### 3.9. Pengaturan Profil dan Keamanan Akun
 1. Klik nama pengguna pada sudut kanan atas bilah navigasi, kemudian pilih menu **Profil**.
