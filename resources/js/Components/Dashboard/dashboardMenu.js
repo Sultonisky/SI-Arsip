@@ -2,6 +2,7 @@ import {
     DashboardRounded,
     FolderOpenRounded,
     HelpOutlineRounded,
+    AdminPanelSettingsRounded,
     PeopleAltRounded,
     UploadFileRounded,
 } from '@mui/icons-material';
@@ -60,12 +61,21 @@ const menuDefinitions = [
             description: 'Buka pengelolaan akun pengguna.',
         },
     },
+    {
+        id: 'permissions',
+        label: 'Manajemen Permission',
+        routeName: 'permissions.index',
+        activeRoute: 'permissions.*',
+        icon: AdminPanelSettingsRounded,
+        permission: 'manageUsers',
+        quickLink: {
+            title: 'Atur permission pengguna',
+            description: 'Pilih pengguna dan kelola permission langsung.',
+        },
+    },
 ];
 
 export function getDashboardMenuItems(user, pendingUploadsCount = 0) {
-    const canManageUsers =
-        user.roles?.includes('Admin') || user.roles?.includes('Developer');
-
     return menuDefinitions
         .filter(({ permission }) => {
             if (permission === 'upload') {
@@ -73,7 +83,7 @@ export function getDashboardMenuItems(user, pendingUploadsCount = 0) {
             }
 
             if (permission === 'manageUsers') {
-                return canManageUsers;
+                return user.canManageUsers;
             }
 
             return true;
