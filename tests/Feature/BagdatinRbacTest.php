@@ -119,7 +119,7 @@ class BagdatinRbacTest extends TestCase
             ->get('/dashboard')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Dashboard')
+                ->component('Dashboard/Index')
                 ->has('auth.user', fn (Assert $user) => $user
                     ->where('email', 'shafa@kemhan.go.id')
                     ->where('nrp_nip', '200007312025062003')

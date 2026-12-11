@@ -1,0 +1,105 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ArchiveYear;
+use App\Models\User;
+use App\Services\GoogleDriveService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Permission\Models\Permission;
+use Tests\TestCase;
+
+class ArchiveFileControllerTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_regular_user_cannot_view_a_secret_archive_table(): void
+    {
+        Permission::create(['name' => 'manage-arsip', 'guard_name' => 'web']);
+        Permission::create(['name' => 'view-rahasia', 'guard_name' => 'web']);
+
+        $user = User::factory()->create();
+        $archiveYear = ArchiveYear::query()->create([
+            'year' => 2026,
+            'title' => 'Arsip 2026',
+            'gdrive_folder_id' => 'test-folder-2026',
+            'is_active' => true,
+        ]);
+        $driveService = $this->mock(GoogleDriveService::class);
+        $driveService->shouldNotReceive('hasCredentials');
+
+        $this->actingAs($user)
+            ->get(route('arsip.show', [
+                'year' => $archiveYear->year,
+                'type' => 'masuk',
+                'classification' => 'rahasia',
+            ]))
+            ->assertRedirect(route('arsip.year', ['year' => $archiveYear->year]));
+    }
+
+    public function test_archive_file_table_search_filter_and_pagination_are_server_side(): void
+    {
+        Permission::create(['name' => 'manage-arsip', 'guard_name' => 'web']);
+        Permission::create(['name' => 'view-rahasia', 'guard_name' => 'web']);
+
+        $user = User::factory()->create();
+        $archiveYear = ArchiveYear::query()->create([
+            'year' => 2026,
+            'title' => 'Arsip 2026',
+            'gdrive_folder_id' => 'test-folder-2026',
+            'is_active' => true,
+        ]);
+
+        $files = [];
+        for ($index = 1; $index <= 11; $index++) {
+            $files[] = [
+                'id' => "pdf-file-{$index}",
+                'name' => "Memo {$index}.pdf",
+                'mimeType' => 'application/pdf',
+                'size' => '1024',
+                'createdTime' => '2026-10-01T10:00:00.000Z',
+                'webViewLink' => '#',
+            ];
+        }
+        $files[] = [
+            'id' => 'word-file',
+            'name' => 'Memo Word.docx',
+            'mimeType' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'size' => '1024',
+            'createdTime' => '2026-10-01T10:00:00.000Z',
+            'webViewLink' => '#',
+        ];
+
+        $driveService = $this->mock(GoogleDriveService::class);
+        $driveService->shouldReceive('hasCredentials')->once()->andReturn(true);
+        $driveService->shouldReceive('getSubfolderIdByName')
+            ->twice()
+            ->andReturn('type-folder', 'classification-folder');
+        $driveService->shouldReceive('getFilesInFolder')
+            ->once()
+            ->with('classification-folder')
+            ->andReturn($files);
+
+        Cache::forget("gdrive_files_{$archiveYear->id}_Surat Masuk_biasa");
+
+        $this->actingAs($user)
+            ->get(route('arsip.show', [
+                'year' => $archiveYear->year,
+                'type' => 'masuk',
+                'classification' => 'biasa',
+                'search' => 'Memo',
+                'file_type' => 'pdf',
+                'page' => 2,
+            ]))
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Dashboard/Arsip/Show')
+                ->has('files', 1)
+                ->where('files.0.id', 'pdf-file-11')
+                ->where('pagination.total', 11)
+                ->where('pagination.current_page', 2)
+                ->where('filters.search', 'Memo')
+                ->where('filters.file_type', 'pdf'));
+    }
+}
