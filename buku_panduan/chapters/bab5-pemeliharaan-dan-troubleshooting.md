@@ -23,7 +23,7 @@ Integrasi dengan ekosistem Google Workspace kedinasan membutuhkan pengawasan ter
    - Jangan pernah menyertakan berkas JSON kredensial ke dalam repositori *Version Control System* (Git).
    - Lakukan rotasi berkas kunci kredensial pada konsol Google Cloud Platform minimal satu kali dalam satu tahun kalender kerja.
 2. **Wewenang Folder Google Drive:**
-   Folder induk kearsipan di Google Drive wajib memberikan hak akses tingkat *Editor* kepada alamat email akun layanan (misal: `siarsip-sa@ditjen-kuathan.iam.gserviceaccount.com`). Apabila hak akses tersebut dicabut atau terdegradasi, sistem tidak akan dapat melakukan penulisan berkas baru.
+   Folder induk kearsipan di Google Drive wajib memberikan hak akses tingkat *Editor* kepada alamat email akun layanan (misal: `[alamat service account tersimpan di konfigurasi deployment]`). Apabila hak akses tersebut dicabut atau terdegradasi, sistem tidak akan dapat melakukan penulisan berkas baru.
 3. **Pengawasan Batasan Kuota Permintaan (*API Rate Limit*):**
    Google Drive API menerapkan ambang batas kuota permintaan harian dan per detik. Mekanisme cache 30--60 menit yang diterapkan pada SIARSIP KUATHAN meminimalisasi konsumsi kuota hingga di bawah 10% dari ambang batas resmi.
 
