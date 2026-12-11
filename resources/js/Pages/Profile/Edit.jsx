@@ -4,7 +4,7 @@ import DeleteUserForm from './Partials/DeleteUserForm';
 import UpdatePasswordForm from './Partials/UpdatePasswordForm';
 import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm';
 
-export default function Edit({ mustVerifyEmail, status }) {
+export default function Edit({ status }) {
     return (
         <AuthenticatedLayout>
             <Head title="Profil Akun" />
@@ -25,7 +25,6 @@ export default function Edit({ mustVerifyEmail, status }) {
 
                     <div className="bg-black/40 backdrop-blur-md p-8 shadow-xl sm:rounded-xl border border-white/10 border-t-4 border-t-siarsip-terracotta">
                         <UpdateProfileInformationForm
-                            mustVerifyEmail={mustVerifyEmail}
                             status={status}
                             className="max-w-xl text-gray-200"
                         />
