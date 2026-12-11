@@ -25,6 +25,8 @@ export default {
                     heroDark: '#7F1D1D', // Deep Red for Hero
                     heroCard: '#FFFFFF',
                     kemhanGold: '#D4AF37', // Kemhan Gold
+                    kemhanBrick: '#5C0200',
+                    kemhanBrickHover: '#7A100A',
                 }
             },
             keyframes: {
