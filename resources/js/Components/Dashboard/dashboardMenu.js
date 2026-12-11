@@ -32,10 +32,7 @@ const menuDefinitions = [
         routeName: 'guide',
         activeRoute: 'guide',
         icon: MenuBookRounded,
-        quickLink: {
-            title: 'Panduan Penggunaan',
-            description: 'Pelajari alur SIARSIP dan cetak panduan jika diperlukan.',
-        },
+        group: 'support',
     },
     {
         id: 'upload',
@@ -88,7 +85,7 @@ export function getDashboardMenuItems(user, pendingUploadsCount = 0) {
 
             return true;
         })
-        .map(({ id, label, routeName, activeRoute, icon, quickLink }) => ({
+        .map(({ id, label, routeName, activeRoute, icon, quickLink, group }) => ({
             id,
             label,
             href: route(routeName),
@@ -96,5 +93,6 @@ export function getDashboardMenuItems(user, pendingUploadsCount = 0) {
             icon,
             badgeCount: id === 'upload' ? pendingUploadsCount : 0,
             quickLink,
+            group,
         }));
 }
