@@ -20,9 +20,9 @@ export default {
                 siarsip: {
                     canvas: '#FFFFFF',
                     canvasSoft: '#F9FAFB',
-                    terracotta: '#DC2626', // Bright Red
-                    terracottaDark: '#991B1B', // Dark Red
-                    heroDark: '#7F1D1D', // Deep Red for Hero
+                    terracotta: '#5C0200',
+                    terracottaDark: '#7A100A',
+                    heroDark: '#7A100A',
                     heroCard: '#FFFFFF',
                     kemhanGold: '#D4AF37', // Kemhan Gold
                     kemhanBrick: '#5C0200',
