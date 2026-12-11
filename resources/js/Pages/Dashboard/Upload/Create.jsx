@@ -43,15 +43,15 @@ export default function Create({ archiveYears }) {
                             <span className="text-gray-500">&rarr;</span>
                             <span className="text-gray-700">Form Upload</span>
                         </div>
-                        <h2 className="text-xl font-semibold leading-tight text-gray-900">
+                        <h2 className="text-2xl font-semibold leading-tight tracking-tight text-slate-900">
                             Upload Dokumen
                         </h2>
                     </div>
                 </div>
             </div>
 
-            <div className="py-12">
-                <div className="max-w-4xl mx-auto sm:px-6 lg:px-8">
+            <div className="pt-6 pb-8">
+                <div className="max-w-4xl px-4 sm:px-6 lg:px-8">
                     <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden p-6 sm:p-10">
                         <form onSubmit={submit} encType="multipart/form-data">
                             {/* Judul Dokumen */}

@@ -105,7 +105,7 @@ export default function Index({ pendingUploads, archiveYears, uploadYears, pendi
                             <span className="text-gray-500">&rarr;</span>
                             <span className="text-gray-700">Upload Dokumen</span>
                         </div>
-                        <h2 className="text-xl font-semibold leading-tight text-gray-900">
+                        <h2 className="text-2xl font-semibold leading-tight tracking-tight text-slate-900">
                             Dokumen Pending
                         </h2>
                         <p className="mt-1 text-sm text-gray-600">
@@ -126,8 +126,8 @@ export default function Index({ pendingUploads, archiveYears, uploadYears, pendi
                 </div>
             </div>
 
-            <div className="py-12">
-                <div className="max-w-7xl mx-auto sm:px-6 lg:px-8">
+            <div className="pt-6 pb-8">
+                <div className="w-full px-4 sm:px-6 lg:px-8">
                     <div className="bg-white overflow-hidden shadow-sm sm:rounded-xl border border-gray-200">
                         <form
                             onSubmit={applyFilters}
