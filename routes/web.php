@@ -14,13 +14,13 @@ Route::get('/', function () {
 
 Route::get('/dashboard', function () {
     return Inertia::render('Dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+})->middleware('auth')->name('dashboard');
 
 Route::get('/faq', function () {
     return Inertia::render('Faq');
-})->middleware(['auth', 'verified'])->name('faq');
+})->middleware('auth')->name('faq');
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware('auth')->group(function () {
     Route::get('/arsip', [ArchiveYearController::class, 'index'])->name('arsip.index');
     Route::post('/arsip', [ArchiveYearController::class, 'store'])->name('arsip.store');
     Route::put('/arsip/{archiveYear}', [ArchiveYearController::class, 'update'])->name('arsip.update');
@@ -44,7 +44,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 // Upload routes — Admin only
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware('auth')->group(function () {
     Route::get('/upload', [UploadController::class, 'index'])->name('upload.index');
     Route::get('/upload/create', [UploadController::class, 'create'])->name('upload.create');
     Route::post('/upload', [UploadController::class, 'store'])->name('upload.store');
