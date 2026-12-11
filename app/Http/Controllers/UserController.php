@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -14,21 +15,46 @@ class UserController extends Controller
     {
         abort_unless($request->user()->hasRole(['Admin', 'Developer']) || $request->user()->can('manage-roles'), 403);
 
-        $users = User::with('roles')->latest()->get()->map(function ($u) {
-            return [
-                'id' => $u->id,
-                'name' => $u->name,
-                'email' => $u->email,
-                'roles' => $u->roles->pluck('name'),
-                'created_at' => $u->created_at->format('d M Y'),
-            ];
-        });
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'role' => ['nullable', 'string', 'exists:roles,name'],
+            'page' => ['sometimes', 'integer', 'min:1', 'max:1000000'],
+        ]);
+        $search = trim($filters['search'] ?? '');
+        $role = $filters['role'] ?? '';
 
-        $roles = Role::pluck('name');
+        $users = User::query()
+            ->with('roles:id,name')
+            ->when($search !== '', function (Builder $query) use ($search): void {
+                $query->where(function (Builder $query) use ($search): void {
+                    $query->whereLike('name', "%{$search}%")
+                        ->orWhereLike('email', "%{$search}%");
+                });
+            })
+            ->when($role !== '', function (Builder $query) use ($role): void {
+                $query->whereHas('roles', fn (Builder $roleQuery) => $roleQuery->where('name', $role));
+            })
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(10)
+            ->withQueryString()
+            ->through(fn (User $user): array => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'roles' => $user->roles->pluck('name'),
+                'created_at' => $user->created_at->format('d M Y'),
+            ]);
 
-        return Inertia::render('Users/Index', [
+        $roles = Role::query()->orderBy('name')->pluck('name');
+
+        return Inertia::render('Dashboard/Users/Index', [
             'users' => $users,
             'roles' => $roles,
+            'filters' => [
+                'search' => $search,
+                'role' => $role,
+            ],
         ]);
     }
 

@@ -6,6 +6,7 @@ use App\Enums\DocumentClassification;
 use App\Models\ArchiveYear;
 use App\Services\GoogleDriveService;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -24,14 +25,14 @@ class ArchiveFileController extends Controller
         $archiveYear = ArchiveYear::where('year', $year)->first();
 
         if (! $archiveYear) {
-            return Inertia::render('Arsip/NotFound', [
+            return Inertia::render('Dashboard/Arsip/NotFound', [
                 'message' => "Direktori arsip untuk tahun {$year} belum tersedia di dalam sistem.",
             ]);
         }
 
         $type = strtolower($type);
         if (! in_array($type, ['masuk', 'keluar'])) {
-            return Inertia::render('Arsip/NotFound', [
+            return Inertia::render('Dashboard/Arsip/NotFound', [
                 'message' => 'Kategori arsip yang Anda minta tidak valid (Pilih Surat Masuk atau Surat Keluar).',
             ]);
         }
@@ -40,7 +41,7 @@ class ArchiveFileController extends Controller
         $isAdmin = $user->hasRole('Admin') || $user->hasPermissionTo('manage-arsip') || $user->hasPermissionTo('view-rahasia');
         $canViewTerbatas = $user->hasRole('Admin') || $user->hasPermissionTo('view-terbatas');
 
-        return Inertia::render('Arsip/Year', [
+        return Inertia::render('Dashboard/Arsip/Year', [
             'archiveYear' => $archiveYear,
             'type' => $type,
             'typeLabel' => $type === 'masuk' ? 'Surat Masuk' : 'Surat Keluar',
@@ -84,14 +85,14 @@ class ArchiveFileController extends Controller
         $archiveYear = ArchiveYear::where('year', $year)->first();
 
         if (! $archiveYear) {
-            return Inertia::render('Arsip/NotFound', [
+            return Inertia::render('Dashboard/Arsip/NotFound', [
                 'message' => "Direktori arsip untuk tahun {$year} belum tersedia di dalam sistem.",
             ]);
         }
 
         $type = strtolower($type);
         if (! in_array($type, ['masuk', 'keluar'])) {
-            return Inertia::render('Arsip/NotFound', [
+            return Inertia::render('Dashboard/Arsip/NotFound', [
                 'message' => 'Kategori arsip yang Anda minta tidak valid (Pilih Surat Masuk atau Surat Keluar).',
             ]);
         }
@@ -99,7 +100,7 @@ class ArchiveFileController extends Controller
         $classification = strtolower($classification);
         $enumClass = DocumentClassification::tryFrom($classification);
         if (! $enumClass) {
-            return Inertia::render('Arsip/NotFound', [
+            return Inertia::render('Dashboard/Arsip/NotFound', [
                 'message' => 'Klasifikasi dokumen tidak valid.',
             ]);
         }
@@ -118,14 +119,21 @@ class ArchiveFileController extends Controller
                 ->with('error', 'Akses ditolak. Dokumen Rahasia hanya dapat diakses oleh Admin.');
         }
 
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'file_type' => ['nullable', 'in:all,pdf,other'],
+            'page' => ['sometimes', 'integer', 'min:1', 'max:1000000'],
+        ]);
+        $search = trim($filters['search'] ?? '');
+        $fileType = $filters['file_type'] ?? 'all';
+
         $typeLabel = $type === 'masuk' ? 'Surat Masuk' : 'Surat Keluar';
         $classificationLabel = $enumClass->label();
 
         $files = [];
         $error_message = null;
 
-        // If credentials exist, fetch from Google Drive. Otherwise, return mock data.
-        if (file_exists(storage_path('app/credentials/credentials.json'))) {
+        if ($this->driveService->hasCredentials()) {
             try {
                 $cacheKey = "gdrive_files_{$archiveYear->id}_{$typeLabel}_{$classification}";
 
@@ -163,7 +171,6 @@ class ArchiveFileController extends Controller
                 $error_message = 'Gagal mengambil data dari Google Drive. Error: '.$e->getMessage();
             }
         } else {
-            // Dummy Data
             $files = [
                 [
                     'id' => 'dummy-1',
@@ -176,7 +183,47 @@ class ArchiveFileController extends Controller
             ];
         }
 
-        return Inertia::render('Arsip/Show', [
+        $filteredFiles = collect($files)
+            ->filter(function (mixed $file) use ($search, $fileType): bool {
+                $name = (string) data_get($file, 'name', '');
+                $mimeType = (string) data_get($file, 'mimeType', '');
+
+                if ($search !== '' && mb_stripos($name, $search, 0, 'UTF-8') === false) {
+                    return false;
+                }
+
+                return match ($fileType) {
+                    'pdf' => $mimeType === 'application/pdf',
+                    'other' => $mimeType !== 'application/pdf',
+                    default => true,
+                };
+            })
+            ->values();
+
+        $perPage = 10;
+        $total = $filteredFiles->count();
+        $lastPage = max((int) ceil($total / $perPage), 1);
+        $currentPage = min($filters['page'] ?? 1, $lastPage);
+        $paginator = new LengthAwarePaginator(
+            $filteredFiles->forPage($currentPage, $perPage)->values(),
+            $total,
+            $perPage,
+            $currentPage,
+            ['path' => $request->url()]
+        );
+        $paginator->appends($request->except('page'));
+        $files = $paginator->getCollection()
+            ->map(fn (mixed $file): array => [
+                'id' => data_get($file, 'id'),
+                'name' => data_get($file, 'name'),
+                'mimeType' => data_get($file, 'mimeType'),
+                'size' => data_get($file, 'size'),
+                'createdTime' => data_get($file, 'createdTime'),
+                'webViewLink' => data_get($file, 'webViewLink'),
+            ])
+            ->all();
+
+        return Inertia::render('Dashboard/Arsip/Show', [
             'archiveYear' => $archiveYear,
             'type' => $type,
             'typeLabel' => $typeLabel,
@@ -187,6 +234,20 @@ class ArchiveFileController extends Controller
             ],
             'userIsAdmin' => $isAdmin,
             'files' => $files,
+            'pagination' => [
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'from' => $paginator->firstItem(),
+                'to' => $paginator->lastItem(),
+                'previous_page_url' => $paginator->previousPageUrl(),
+                'next_page_url' => $paginator->nextPageUrl(),
+            ],
+            'filters' => [
+                'search' => $search,
+                'file_type' => $fileType,
+            ],
             'errorMessage' => $error_message,
         ]);
     }
@@ -257,7 +318,7 @@ class ArchiveFileController extends Controller
     public function stream(Request $request, string $id)
     {
         try {
-            if (! file_exists(storage_path('app/credentials/credentials.json'))) {
+            if (! $this->driveService->hasCredentials()) {
                 abort(404, 'Credentials not found.');
             }
 

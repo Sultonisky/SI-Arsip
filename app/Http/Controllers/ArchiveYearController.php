@@ -18,7 +18,7 @@ class ArchiveYearController extends Controller
         $archiveYears = ArchiveYear::orderBy('year', 'desc')->get();
         $user = $request->user();
 
-        return Inertia::render('Arsip/Index', [
+        return Inertia::render('Dashboard/Arsip/Index', [
             'archiveYears' => $archiveYears,
             'canManageArsip' => $user->hasRole(['Admin', 'Developer']) || $user->hasPermissionTo('manage-arsip'),
         ]);
@@ -61,12 +61,12 @@ class ArchiveYearController extends Controller
         $archiveYear = ArchiveYear::where('year', $year)->first();
 
         if (! $archiveYear) {
-            return Inertia::render('Arsip/NotFound', [
+            return Inertia::render('Dashboard/Arsip/NotFound', [
                 'message' => "Direktori arsip untuk tahun {$year} belum tersedia di dalam sistem.",
             ]);
         }
 
-        return Inertia::render('Arsip/Year', [
+        return Inertia::render('Dashboard/Arsip/Year', [
             'archiveYear' => $archiveYear,
         ]);
     }

@@ -6,6 +6,7 @@ use App\Http\Requests\StoreUploadRequest;
 use App\Models\ArchiveYear;
 use App\Models\PendingUpload;
 use App\Services\GoogleDriveService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -23,11 +24,48 @@ class UploadController extends Controller
     {
         abort_unless($request->user()->hasRole(['Admin', 'Developer']) || $request->user()->can('upload-dokumen'), 403);
 
-        $pendingUploads = PendingUpload::with(['uploader'])->pending()->latest()->get()->map(function ($upload) {
-            return [
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'year' => ['nullable', 'digits:4'],
+            'type' => ['nullable', 'in:masuk,keluar'],
+            'classification' => ['nullable', 'in:biasa,terbatas,rahasia'],
+            'page' => ['sometimes', 'integer', 'min:1', 'max:1000000'],
+        ]);
+        $search = trim($filters['search'] ?? '');
+        $year = $filters['year'] ?? '';
+        $type = $filters['type'] ?? '';
+        $classification = $filters['classification'] ?? '';
+
+        $pendingUploads = PendingUpload::query()
+            ->pending()
+            ->select([
+                'id',
+                'title',
+                'year',
+                'type',
+                'classification',
+                'original_filename',
+                'uploaded_by',
+                'created_at',
+            ])
+            ->with('uploader:id,name')
+            ->when($search !== '', function (Builder $query) use ($search): void {
+                $query->where(function (Builder $query) use ($search): void {
+                    $query->whereLike('title', "%{$search}%")
+                        ->orWhereLike('original_filename', "%{$search}%")
+                        ->orWhereHas('uploader', fn (Builder $uploaderQuery) => $uploaderQuery->whereLike('name', "%{$search}%"));
+                });
+            })
+            ->when($year !== '', fn (Builder $query) => $query->where('year', $year))
+            ->when($type !== '', fn (Builder $query) => $query->where('type', $type))
+            ->when($classification !== '', fn (Builder $query) => $query->where('classification', $classification))
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(10)
+            ->withQueryString()
+            ->through(fn (PendingUpload $upload): array => [
                 'id' => $upload->id,
                 'title' => $upload->title,
-                'description' => $upload->description,
                 'year' => $upload->year,
                 'type' => $upload->type,
                 'classification' => [
@@ -36,20 +74,30 @@ class UploadController extends Controller
                     'color' => $upload->classification->color(),
                 ],
                 'original_filename' => $upload->original_filename,
-                'stored_filename' => $upload->stored_filename,
-                'status' => $upload->status,
                 'uploader_name' => $upload->uploader->name ?? 'Unknown',
                 'created_at' => $upload->created_at->format('d M Y H:i'),
-            ];
-        });
+            ]);
 
         $archiveYears = ArchiveYear::orderBy('year', 'desc')->get(['id', 'year', 'title', 'gdrive_folder_id']);
+        $uploadYears = PendingUpload::query()
+            ->pending()
+            ->select('year')
+            ->distinct()
+            ->orderByDesc('year')
+            ->pluck('year');
         $pendingCount = PendingUpload::pending()->count();
 
-        return Inertia::render('Upload/Index', [
+        return Inertia::render('Dashboard/Upload/Index', [
             'pendingUploads' => $pendingUploads,
             'archiveYears' => $archiveYears,
+            'uploadYears' => $uploadYears,
             'pendingCount' => $pendingCount,
+            'filters' => [
+                'search' => $search,
+                'year' => $year,
+                'type' => $type,
+                'classification' => $classification,
+            ],
         ]);
     }
 
@@ -59,7 +107,7 @@ class UploadController extends Controller
 
         $archiveYears = ArchiveYear::orderBy('year', 'desc')->get(['id', 'year', 'title']);
 
-        return Inertia::render('Upload/Create', [
+        return Inertia::render('Dashboard/Upload/Create', [
             'archiveYears' => $archiveYears,
         ]);
     }
