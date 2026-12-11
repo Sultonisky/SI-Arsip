@@ -16,6 +16,7 @@ class RolesAndPermissionsSeeder extends Seeder
     {
         $permissions = [
             'manage_users',
+            'view_audit_logs',
             'manage_settings',
             'manage_archive_years',
             'manage_gdrive_folders',

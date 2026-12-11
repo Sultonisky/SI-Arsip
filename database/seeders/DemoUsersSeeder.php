@@ -37,7 +37,7 @@ class DemoUsersSeeder extends Seeder
                 'name' => 'Sample Admin',
                 'email' => 'sample.admin@example.test',
                 'role' => 'Admin',
-                'permissions' => ['manage_users', 'upload-dokumen', 'manage-arsip'],
+                'permissions' => ['manage_users', 'view_audit_logs', 'upload-dokumen', 'manage-arsip'],
             ],
             [
                 'name' => 'Sample User',
