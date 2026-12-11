@@ -2,12 +2,8 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
 
 class DatabaseSeeder extends Seeder
 {
@@ -18,47 +14,14 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $permissions = [
-            'upload-dokumen',
-            'manage-arsip',
-            'view-rahasia',
-            'view-terbatas',
-            'manage-roles',
-        ];
+        $this->call(RolesAndPermissionsSeeder::class);
 
-        foreach ($permissions as $permission) {
-            Permission::firstOrCreate(['name' => $permission]);
+        if (app()->isProduction()) {
+            return;
         }
 
-        $adminRole = Role::firstOrCreate(['name' => 'Admin']);
-        $devRole = Role::firstOrCreate(['name' => 'Developer']);
-        $viewerRole = Role::firstOrCreate(['name' => 'Viewer']);
-
-        $adminRole->syncPermissions(Permission::all());
-        $devRole->syncPermissions(Permission::all());
-
-        $admin = User::firstOrCreate(
-            ['email' => 'admin@example.com'],
-            [
-                'name' => 'Administrator',
-                'password' => Hash::make('password'),
-                'email_verified_at' => now(),
-            ]
-        );
-        $admin->syncRoles([$adminRole]);
-
-        $viewer = User::firstOrCreate(
-            ['email' => 'viewer@example.com'],
-            [
-                'name' => 'Pegawai Viewer',
-                'password' => Hash::make('password'),
-                'email_verified_at' => now(),
-            ]
-        );
-        $viewer->syncRoles([$viewerRole]);
-
         $this->call([
-            BagdatinRoleUserSeeder::class,
+            DemoUsersSeeder::class,
             ArchiveYearSeeder::class,
         ]);
     }

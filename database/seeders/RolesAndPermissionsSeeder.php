@@ -14,65 +14,38 @@ class RolesAndPermissionsSeeder extends Seeder
      */
     public function run(): void
     {
-        // Reset cached roles and permissions
-        app()[PermissionRegistrar::class]->forgetCachedPermissions();
-
-        // create permissions
         $permissions = [
+            'manage_users',
+            'manage_settings',
+            'manage_archive_years',
+            'manage_gdrive_folders',
+            'view_all_archives',
+            'view_subbag_archives',
+            'create_archive',
+            'edit_archive',
+            'delete_archive',
+            'approve_archive',
+            'download_archive',
             'view-terbatas',
             'view-rahasia',
             'upload-dokumen',
             'manage-arsip',
-            'manage-roles',
-            'manage-permissions',
         ];
 
         foreach ($permissions as $permission) {
-            Permission::firstOrCreate(['name' => $permission]);
+            Permission::firstOrCreate([
+                'name' => $permission,
+                'guard_name' => 'web',
+            ]);
         }
 
-        // define roles and their permissions
-        $roles = [
-            'Developer' => [
-                'view-terbatas',
-                'view-rahasia',
-                'upload-dokumen',
-                'manage-arsip',
-                'manage-roles',
-                'manage-permissions',
-            ],
-            'Admin' => [
-                'view-terbatas',
-                'view-rahasia',
-                'upload-dokumen',
-                'manage-arsip',
-            ],
-            'Kabag Datin' => [ // Kepala Bagian Data dan Informasi
-                'view-terbatas',
-                'view-rahasia',
-                'upload-dokumen',
-                'manage-arsip',
-            ],
-            'Kasubbag Datin' => [ // Kepala Subbagian Data dan Informasi
-                'view-terbatas',
-                'upload-dokumen',
-            ],
-            'Analis Data' => [
-                'view-terbatas',
-            ],
-            'Staf Datin' => [
-                // hanya bisa akses biasa (default)
-            ],
-            'Viewer' => [
-                // hanya view biasa
-            ],
-        ];
-
-        foreach ($roles as $roleName => $rolePermissions) {
-            $role = Role::firstOrCreate(['name' => $roleName]);
-            if (! empty($rolePermissions)) {
-                $role->syncPermissions($rolePermissions);
-            }
+        foreach (['Super Admin', 'Admin', 'User'] as $roleName) {
+            Role::firstOrCreate([
+                'name' => $roleName,
+                'guard_name' => 'web',
+            ]);
         }
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 }
