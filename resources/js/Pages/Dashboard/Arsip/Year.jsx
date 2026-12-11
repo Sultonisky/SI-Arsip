@@ -7,9 +7,9 @@ export default function Year({ archiveYear, type, typeLabel, userCanViewRahasia,
         <>
             <Head title={isTypeSelected ? `${typeLabel} — T.A. ${archiveYear.year}` : `T.A. ${archiveYear.year}`} />
 
-            <div className="pt-32 md:pt-40 pb-16 min-h-screen relative">
+            <div className="pt-6 pb-8">
 
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative z-10">
+                <div className="w-full px-4 sm:px-6 lg:px-8">
 
                     {/* Header */}
                     <div className="mb-8 flex flex-col md:flex-row md:items-center md:justify-between border-b border-gray-200 pb-6">
@@ -23,7 +23,7 @@ export default function Year({ archiveYear, type, typeLabel, userCanViewRahasia,
                                         <span className="text-gray-500">&rarr;</span>
                                         <span className="text-gray-700">{typeLabel}</span>
                                     </div>
-                                    <h2 className="text-3xl font-bold text-gray-900 font-serif uppercase tracking-widest">
+                                    <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
                                         {typeLabel}
                                     </h2>
                                     <p className="text-gray-600 mt-2">Pilih klasifikasi dokumen</p>
@@ -35,7 +35,7 @@ export default function Year({ archiveYear, type, typeLabel, userCanViewRahasia,
                                         <span className="text-gray-500">&rarr;</span>
                                         <span className="text-gray-700">T.A. {archiveYear.year}</span>
                                     </div>
-                                    <h2 className="text-3xl font-bold text-gray-900 font-serif uppercase tracking-widest">
+                                    <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
                                         T.A. {archiveYear.year}
                                     </h2>
                                     <p className="text-gray-600 mt-2">{archiveYear.title}</p>
@@ -46,7 +46,7 @@ export default function Year({ archiveYear, type, typeLabel, userCanViewRahasia,
 
                     {isTypeSelected ? (
                         /* Sub-Classification Cards */
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl">
 
                             {/* BIASA — selalu tampil */}
                             <Link
@@ -119,7 +119,7 @@ export default function Year({ archiveYear, type, typeLabel, userCanViewRahasia,
                         </div>
                     ) : (
                         /* Filing Cabinet Cards */
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl">
                             {/* SURAT MASUK */}
                             <Link href={route('arsip.year.type', { year: archiveYear.year, type: 'masuk' })} className="group relative rounded-xl overflow-hidden shadow-sm bg-white border border-gray-200 hover:shadow-md transition-all duration-300 transform hover:-translate-y-1">
                                 <div className="aspect-[4/3] bg-gray-100 relative">

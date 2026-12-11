@@ -117,8 +117,8 @@ export default function Show({
         <>
             <Head title={`${typeLabel} ${archiveYear.year}`} />
 
-            <div className="pt-32 md:pt-40 pb-16 min-h-screen relative">
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative z-10">
+            <div className="pt-6 pb-8">
+                <div className="w-full px-4 sm:px-6 lg:px-8">
                     
                     {errorMessage && (
                         <div className="mb-6 bg-red-50 border-l-4 border-red-500 p-4 rounded-md shadow-sm">
@@ -150,7 +150,7 @@ export default function Show({
                                 <span className="text-gray-700">{classification?.label || 'Biasa'}</span>
                             </div>
                             <div className="flex items-center space-x-4">
-                                <h2 className="text-3xl font-bold text-gray-900 font-serif uppercase tracking-widest">
+                                <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
                                     {typeLabel}
                                 </h2>
                                 {classification && (

@@ -60,13 +60,13 @@ export default function Index({ archiveYears, canManageArsip }) {
         <>
             <Head title="Arsip" />
 
-            <div className="pt-32 md:pt-40 pb-16 min-h-screen relative">
+            <div className="pt-6 pb-8">
 
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative z-10">
+                <div className="w-full px-4 sm:px-6 lg:px-8">
                     
-                    <div className="mb-12 flex flex-col md:flex-row md:items-end justify-between border-b border-gray-200 pb-4">
+                    <div className="mb-8 flex flex-col md:flex-row md:items-end justify-between border-b border-gray-200 pb-4">
                         <div>
-                            <h2 className="text-3xl font-bold text-gray-900 font-serif tracking-widest">DIREKTORI ARSIP TAHUNAN</h2>
+                            <h2 className="text-2xl font-semibold tracking-tight text-slate-900">Direktori Arsip Tahunan</h2>
                             <p className="text-gray-600 mt-2 font-medium">Pilih tahun anggaran untuk melihat daftar dokumen Surat Masuk dan Surat Keluar.</p>
                         </div>
                         {canManageArsip && (
@@ -106,7 +106,7 @@ export default function Index({ archiveYears, canManageArsip }) {
                                     <div className="absolute top-3 right-3 z-20 flex space-x-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                                         <button 
                                             onClick={(e) => { e.preventDefault(); openEditModal(year); }}
-                                            className="bg-blue-600 hover:bg-blue-700 text-white p-2 rounded-full shadow-lg focus:outline-none"
+                                            className="bg-siarsip-terracotta hover:bg-siarsip-terracottaDark text-white p-2 rounded-full shadow-lg focus:outline-none"
                                             title="Edit Tahun Anggaran"
                                         >
                                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
