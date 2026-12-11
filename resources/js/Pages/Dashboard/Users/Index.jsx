@@ -6,41 +6,45 @@ import Modal from '@/Components/Modal';
 import TablePagination from '@/Components/Dashboard/TablePagination';
 import InputError from '@/Components/InputError';
 
-export default function Index({ users, roles, filters }) {
+export default function Index({ users, roles, permissions, filters }) {
     const pageErrors = usePage().props.errors ?? {};
-    const [editRoleModal, setEditRoleModal] = useState(false);
+    const [editAccessModal, setEditAccessModal] = useState(false);
     const [selectedUser, setSelectedUser] = useState(null);
     const [search, setSearch] = useState(filters.search ?? '');
     const [roleFilter, setRoleFilter] = useState(filters.role ?? '');
 
     const { data, setData, put, processing, errors, reset } = useForm({
-        roles: [],
+        role: 'User',
+        permissions: [],
     });
 
-    const openEditRoleModal = (user) => {
+    const openEditAccessModal = (user) => {
         setSelectedUser(user);
-        setData('roles', user.roles || []);
-        setEditRoleModal(true);
+        setData({
+            role: user.roles?.[0] || 'User',
+            permissions: user.permissions || [],
+        });
+        setEditAccessModal(true);
     };
 
-    const closeEditRoleModal = () => {
-        setEditRoleModal(false);
+    const closeEditAccessModal = () => {
+        setEditAccessModal(false);
         setSelectedUser(null);
         reset();
     };
 
-    const handleRoleChange = (role, isChecked) => {
+    const handlePermissionChange = (permission, isChecked) => {
         if (isChecked) {
-            setData('roles', [...data.roles, role]);
+            setData('permissions', [...data.permissions, permission]);
         } else {
-            setData('roles', data.roles.filter(r => r !== role));
+            setData('permissions', data.permissions.filter((item) => item !== permission));
         }
     };
 
-    const submitRoles = (e) => {
+    const submitAccess = (e) => {
         e.preventDefault();
-        put(route('users.update-roles', selectedUser.id), {
-            onSuccess: () => closeEditRoleModal(),
+        put(route('users.update-access', selectedUser.id), {
+            onSuccess: () => closeEditAccessModal(),
         });
     };
 
@@ -174,11 +178,12 @@ export default function Index({ users, roles, filters }) {
                                                     <td className="px-6 py-4 whitespace-nowrap">
                                                         {user.roles.length > 0 ? (
                                                             <div className="flex flex-wrap gap-2">
-                                                                {user.roles.map((role) => (
-                                                                    <span key={role} className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-50 text-red-700 border border-red-200">
-                                                                        {role}
-                                                                    </span>
-                                                                ))}
+                                                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-50 text-red-700 border border-red-200">
+                                                                    {user.roles[0]}
+                                                                </span>
+                                                                <span className="text-xs text-gray-500">
+                                                                    {user.permissions.length} permission
+                                                                </span>
                                                             </div>
                                                         ) : (
                                                             <span className="text-sm text-gray-500 italic">Tidak ada peran</span>
@@ -188,12 +193,14 @@ export default function Index({ users, roles, filters }) {
                                                         {user.created_at}
                                                     </td>
                                                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                                        <button 
-                                                            onClick={() => openEditRoleModal(user)}
-                                                            className="text-siarsip-terracotta hover:text-red-400 transition-colors"
-                                                        >
-                                                            Edit Peran
-                                                        </button>
+                                                        {user.can_edit_access && (
+                                                            <button
+                                                                onClick={() => openEditAccessModal(user)}
+                                                                className="text-siarsip-terracotta hover:text-red-400 transition-colors"
+                                                            >
+                                                                Edit Akses
+                                                            </button>
+                                                        )}
                                                     </td>
                                                 </tr>
                                             ))}
@@ -207,10 +214,10 @@ export default function Index({ users, roles, filters }) {
                 </div>
             </div>
 
-            <Modal show={editRoleModal} onClose={closeEditRoleModal}>
+            <Modal show={editAccessModal} onClose={closeEditAccessModal}>
                 <div className="p-6 text-gray-800">
                     <h2 className="text-lg font-medium text-gray-900 mb-4">
-                        Edit Peran Pengguna
+                        Edit Akses Pengguna
                     </h2>
                     
                     {selectedUser && (
@@ -220,40 +227,59 @@ export default function Index({ users, roles, filters }) {
                         </div>
                     )}
 
-                    <form onSubmit={submitRoles}>
+                    <form onSubmit={submitAccess}>
                         <div className="mb-6">
                             <label className="block text-sm font-medium text-gray-700 mb-3">
-                                Pilih Peran:
+                                Role:
                             </label>
-                            <div className="space-y-3">
+                            <div className="flex flex-wrap gap-4">
                                 {roles.map((role) => (
-                                    <div key={role} className="flex items-start">
+                                    <label key={role} className="flex items-center gap-2 text-sm text-gray-700">
                                         <div className="flex h-5 items-center">
                                             <input
                                                 id={`role-${role}`}
-                                                name="roles"
-                                                type="checkbox"
+                                                name="role"
+                                                type="radio"
                                                 value={role}
-                                                checked={data.roles.includes(role)}
-                                                onChange={(e) => handleRoleChange(role, e.target.checked)}
+                                                checked={data.role === role}
+                                                onChange={() => setData('role', role)}
                                                 className="h-4 w-4 rounded border-gray-300 bg-white/5 text-siarsip-terracotta focus:ring-siarsip-terracotta"
                                             />
                                         </div>
-                                        <div className="ml-3 text-sm">
-                                            <label htmlFor={`role-${role}`} className="font-medium text-gray-700">
-                                                {role}
-                                            </label>
-                                        </div>
-                                    </div>
+                                        <span className="font-medium">{role}</span>
+                                    </label>
                                 ))}
                             </div>
-                            {errors.roles && (
-                                <p className="mt-2 text-sm text-red-600">{errors.roles}</p>
+                            {errors.role && (
+                                <p className="mt-2 text-sm text-red-600">{errors.role}</p>
+                            )}
+                        </div>
+
+                        <div className="mb-6">
+                            <label className="block text-sm font-medium text-gray-700 mb-3">
+                                Permission per pengguna:
+                            </label>
+                            <div className="grid max-h-64 grid-cols-1 gap-3 overflow-y-auto sm:grid-cols-2">
+                                {permissions.map((permission) => (
+                                    <label key={permission} className="flex items-start gap-2 text-sm text-gray-700">
+                                        <input
+                                            type="checkbox"
+                                            value={permission}
+                                            checked={data.permissions.includes(permission)}
+                                            onChange={(event) => handlePermissionChange(permission, event.target.checked)}
+                                            className="mt-0.5 h-4 w-4 rounded border-gray-300 text-siarsip-terracotta focus:ring-siarsip-terracotta"
+                                        />
+                                        <span>{permission.replace(/[-_]/g, ' ')}</span>
+                                    </label>
+                                ))}
+                            </div>
+                            {errors.permissions && (
+                                <p className="mt-2 text-sm text-red-600">{errors.permissions}</p>
                             )}
                         </div>
 
                         <div className="mt-6 flex justify-end">
-                            <SecondaryButton onClick={closeEditRoleModal} disabled={processing}>
+                            <SecondaryButton onClick={closeEditAccessModal} disabled={processing}>
                                 Batal
                             </SecondaryButton>
 
