@@ -43,7 +43,7 @@ export default function Index({ users, permissions, selectedUser, canAssignManag
             <Head title="Manajemen Permission" />
 
             <div className="px-4 pt-3 sm:px-6 lg:px-8">
-                <h2 className="text-xl font-semibold leading-tight text-gray-900">
+                <h2 className="text-2xl font-semibold leading-tight tracking-tight text-slate-900">
                     Manajemen Permission
                 </h2>
                 <p className="mt-1 text-sm text-gray-600">
@@ -51,8 +51,8 @@ export default function Index({ users, permissions, selectedUser, canAssignManag
                 </p>
             </div>
 
-            <div className="py-12">
-                <div className="mx-auto max-w-5xl sm:px-6 lg:px-8">
+            <div className="pt-6 pb-8">
+                <div className="w-full px-4 sm:px-6 lg:px-8">
                     <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
                         <form onSubmit={submitPermissions}>
                             <div className="border-b border-gray-200 p-6">
