@@ -12,7 +12,7 @@ class UpdateArchiveYearRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()->hasRole(['Admin', 'Developer']) || $this->user()->hasPermissionTo('manage-arsip');
+        return $this->user()->can('manage_archive_years') || $this->user()->can('manage-arsip');
     }
 
     /**

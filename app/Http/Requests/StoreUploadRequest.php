@@ -12,7 +12,7 @@ class StoreUploadRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()->hasRole(['Admin', 'Developer']) || $this->user()->can('upload-dokumen');
+        return $this->user()->can('create_archive') || $this->user()->can('upload-dokumen');
     }
 
     /**
