@@ -9,11 +9,23 @@ const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,
-    resolve: (name) =>
-        resolvePageComponent(
+    resolve: async (name) => {
+        const page = await resolvePageComponent(
             `./Pages/${name}.jsx`,
             import.meta.glob('./Pages/**/*.jsx'),
-        ),
+        );
+
+        if (name.startsWith('Dashboard/')) {
+            const { default: AuthenticatedLayout } = await import(
+                '@/Layouts/AuthenticatedLayout'
+            );
+            page.default.layout = (pageElement) => (
+                <AuthenticatedLayout>{pageElement}</AuthenticatedLayout>
+            );
+        }
+
+        return page;
+    },
     setup({ el, App, props }) {
         const root = createRoot(el);
 
