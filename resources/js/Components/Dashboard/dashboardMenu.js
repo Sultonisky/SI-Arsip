@@ -5,6 +5,7 @@ import {
     AdminPanelSettingsRounded,
     PeopleAltRounded,
     UploadFileRounded,
+    HistoryRounded,
 } from '@mui/icons-material';
 
 const menuDefinitions = [
@@ -59,6 +60,18 @@ const menuDefinitions = [
         },
     },
     {
+        id: 'audit-logs',
+        label: 'Audit Logs',
+        routeName: 'audit-logs.index',
+        activeRoute: 'audit-logs.*',
+        icon: HistoryRounded,
+        permission: 'viewAuditLogs',
+        quickLink: {
+            title: 'Audit Logs',
+            description: 'Telusuri aktivitas web dan perubahan data.',
+        },
+    },
+    {
         id: 'permissions',
         label: 'Hak Akses',
         routeName: 'permissions.index',
@@ -81,6 +94,10 @@ export function getDashboardMenuItems(user, pendingUploadsCount = 0) {
 
             if (permission === 'manageUsers') {
                 return user.canManageUsers;
+            }
+
+            if (permission === 'viewAuditLogs') {
+                return user.canViewAuditLogs;
             }
 
             return true;
