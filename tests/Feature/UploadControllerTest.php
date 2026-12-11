@@ -6,6 +6,7 @@ use App\Models\PendingUpload;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -16,7 +17,8 @@ class UploadControllerTest extends TestCase
     public function test_pending_upload_table_filters_and_paginates_only_pending_records(): void
     {
         $admin = User::factory()->create(['name' => 'Table Administrator']);
-        $admin->assignRole(Role::create(['name' => 'Admin', 'guard_name' => 'web']));
+        $admin->assignRole(Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']));
+        $admin->givePermissionTo(Permission::firstOrCreate(['name' => 'upload-dokumen', 'guard_name' => 'web']));
         $uploader = User::factory()->create(['name' => 'Sample Uploader']);
 
         for ($index = 1; $index <= 11; $index++) {

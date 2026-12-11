@@ -18,31 +18,28 @@ class SecurityTest extends TestCase
     {
         parent::setUp();
 
-        // Seed roles & permissions
         $permissions = [
             'upload-dokumen',
             'manage-arsip',
             'view-rahasia',
             'view-terbatas',
-            'manage-roles',
+            'manage_users',
         ];
 
         foreach ($permissions as $perm) {
-            Permission::firstOrCreate(['name' => $perm]);
+            Permission::firstOrCreate(['name' => $perm, 'guard_name' => 'web']);
         }
 
-        $adminRole = Role::firstOrCreate(['name' => 'Admin']);
-        $viewerRole = Role::firstOrCreate(['name' => 'Viewer']);
-
-        $adminRole->syncPermissions(Permission::all());
+        foreach (['Super Admin', 'Admin', 'User'] as $roleName) {
+            Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web']);
+        }
     }
 
     public function test_unrestricted_file_upload_is_blocked_for_malicious_extensions(): void
     {
         Storage::fake('local');
 
-        $admin = User::factory()->create();
-        $admin->assignRole('Admin');
+        $admin = $this->userWithPermissions(['upload-dokumen']);
 
         // Test PHP script upload rejection
         $responsePhp = $this->actingAs($admin)->post('/upload', [
@@ -82,8 +79,7 @@ class SecurityTest extends TestCase
     {
         Storage::fake('local');
 
-        $admin = User::factory()->create();
-        $admin->assignRole('Admin');
+        $admin = $this->userWithPermissions(['upload-dokumen']);
 
         $response = $this->actingAs($admin)->post('/upload', [
             'title' => 'Surat Resmi Rahasia',
@@ -101,7 +97,7 @@ class SecurityTest extends TestCase
     public function test_regular_user_cannot_delete_archive_file(): void
     {
         $viewer = User::factory()->create();
-        $viewer->assignRole('Viewer');
+        $viewer->assignRole('User');
 
         $response = $this->actingAs($viewer)->delete('/arsip/file/gdrive-file-id-123', [
             'year' => '2026',
@@ -115,7 +111,7 @@ class SecurityTest extends TestCase
     public function test_regular_user_cannot_rename_archive_file(): void
     {
         $viewer = User::factory()->create();
-        $viewer->assignRole('Viewer');
+        $viewer->assignRole('User');
 
         $response = $this->actingAs($viewer)->put('/arsip/file/gdrive-file-id-123', [
             'name' => 'Renamed Archive Title',
@@ -125,5 +121,17 @@ class SecurityTest extends TestCase
         ]);
 
         $response->assertStatus(403);
+    }
+
+    /**
+     * @param  array<int, string>  $permissions
+     */
+    private function userWithPermissions(array $permissions): User
+    {
+        $user = User::factory()->create();
+        $user->assignRole('Admin');
+        $user->givePermissionTo($permissions);
+
+        return $user;
     }
 }
