@@ -22,6 +22,7 @@ import {
 export default function DashboardTopbar({
     drawerWidth,
     isDesktop,
+    mobileMenuOpen,
     onMenuClick,
     user,
 }) {
@@ -35,6 +36,7 @@ export default function DashboardTopbar({
             position="fixed"
             elevation={0}
             sx={{
+                display: !isDesktop && mobileMenuOpen ? 'none' : 'flex',
                 zIndex: (theme) => theme.zIndex.drawer + 1,
                 left: { lg: `${drawerWidth}px` },
                 width: { lg: `calc(100% - ${drawerWidth}px)` },
