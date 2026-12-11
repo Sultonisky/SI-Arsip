@@ -1,8 +1,8 @@
 .git
 .github
+.vscode
 .agents
 .claude
-anti-slop
 buku_panduan
 node_modules
 vendor
@@ -16,4 +16,3 @@ storage/framework/views/*
 .env.*
 .phpunit.result.cache
 *.bat
-tmp.php
