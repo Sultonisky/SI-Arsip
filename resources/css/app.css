@@ -7,3 +7,43 @@
         scroll-behavior: smooth;
     }
 }
+
+@media print {
+    @page {
+        margin: 18mm 16mm;
+    }
+
+    body {
+        background: #fff !important;
+        color: #0f172a !important;
+    }
+
+    .MuiDrawer-root,
+    .MuiAppBar-root,
+    .MuiBox-root > footer,
+    main > .MuiToolbar-root,
+    .guide-actions {
+        display: none !important;
+    }
+
+    .guide-page {
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .guide-section {
+        break-inside: avoid;
+        box-shadow: none !important;
+        border-color: #cbd5e1 !important;
+    }
+
+    .guide-section + .guide-section {
+        margin-top: 12px;
+    }
+
+    .guide-section .MuiCardContent-root {
+        padding: 14px !important;
+    }
+}
