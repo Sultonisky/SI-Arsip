@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ArchiveFileController;
 use App\Http\Controllers\ArchiveYearController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UploadController;
 use App\Http\Controllers\UserController;
@@ -12,12 +13,12 @@ Route::get('/', function () {
     return redirect()->route('dashboard');
 });
 
-Route::get('/dashboard', function () {
-    return Inertia::render('Dashboard');
-})->middleware('auth')->name('dashboard');
+Route::get('/dashboard', [DashboardController::class, 'index'])
+    ->middleware('auth')
+    ->name('dashboard');
 
 Route::get('/faq', function () {
-    return Inertia::render('Faq');
+    return Inertia::render('Dashboard/Faq/Index');
 })->middleware('auth')->name('faq');
 
 Route::middleware('auth')->group(function () {
