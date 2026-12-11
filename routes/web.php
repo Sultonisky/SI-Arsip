@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ArchiveFileController;
 use App\Http\Controllers\ArchiveYearController;
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GuideController;
 use App\Http\Controllers\ProfileController;
@@ -20,6 +21,9 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
 Route::middleware('auth')->group(function () {
     Route::get('/panduan', [GuideController::class, 'index'])->name('guide');
     Route::get('/panduan/download', [GuideController::class, 'download'])->name('guide.download');
+    Route::get('/audit-logs', [AuditLogController::class, 'index'])
+        ->middleware('can:view_audit_logs')
+        ->name('audit-logs.index');
 });
 
 Route::get('/faq', function () {
