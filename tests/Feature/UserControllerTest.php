@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -95,6 +96,10 @@ class UserControllerTest extends TestCase
         $this->assertTrue($target->hasRole('Admin'));
         $this->assertTrue($target->hasDirectPermission('upload-dokumen'));
         $this->assertFalse($target->hasPermissionTo('manage-arsip'));
+
+        $auditLog = AuditLog::query()->where('action', 'user.access_updated')->firstOrFail();
+        $this->assertSame($target->id, (int) $auditLog->subject_id);
+        $this->assertSame(['role', 'permissions'], $auditLog->changed_fields);
     }
 
     public function test_permission_catalog_is_fixed_and_displays_the_selected_users_direct_permissions(): void
@@ -111,7 +116,7 @@ class UserControllerTest extends TestCase
             ->get(route('permissions.index', ['user_id' => $target->id]))
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Dashboard/Permissions/Index')
-                ->has('permissions', 15)
+                ->has('permissions', 16)
                 ->where('selectedUser.id', $target->id)
                 ->where('selectedUser.permissions', ['upload-dokumen'])
                 ->where('canAssignManageUsers', true));
@@ -137,6 +142,10 @@ class UserControllerTest extends TestCase
         $this->assertTrue($target->hasRole('User'));
         $this->assertTrue($target->hasDirectPermission('manage-arsip'));
         $this->assertFalse($target->hasDirectPermission('upload-dokumen'));
+
+        $auditLog = AuditLog::query()->where('action', 'user.permissions_updated')->firstOrFail();
+        $this->assertSame($target->id, (int) $auditLog->subject_id);
+        $this->assertSame(['permissions'], $auditLog->changed_fields);
     }
 
     public function test_non_super_admin_cannot_grant_manage_users_through_permission_management(): void

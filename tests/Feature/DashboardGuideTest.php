@@ -34,13 +34,20 @@ class DashboardGuideTest extends TestCase
 
     public function test_authenticated_user_downloads_the_usage_guide_as_a_pdf(): void
     {
-        $response = $this->actingAs(User::factory()->create())
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)
             ->get(route('guide.download'));
 
         $response->assertDownload('panduan-penggunaan-siarsip.pdf')
             ->assertHeader('Content-Type', 'application/pdf');
         $this->assertStringStartsWith('%PDF-', $response->getContent());
         $this->assertStringContainsString('/Subtype /Image', $response->getContent());
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $user->id,
+            'action' => 'guide.download',
+            'method' => 'GET',
+        ]);
     }
 
     public function test_pdf_download_requires_authentication(): void

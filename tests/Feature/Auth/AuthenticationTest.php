@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -20,14 +21,34 @@ class AuthenticationTest extends TestCase
     public function test_users_can_authenticate_using_the_login_screen(): void
     {
         $user = User::factory()->create();
+        $userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36';
 
-        $response = $this->post('/login', [
-            'email' => $user->email,
-            'password' => 'password',
-        ]);
+        $response = $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.42'])
+            ->withHeaders([
+                'User-Agent' => $userAgent,
+                'Referer' => 'https://siarsip.test/login?token=do-not-store',
+            ])
+            ->post('/login', [
+                'email' => $user->email,
+                'password' => 'password',
+            ]);
 
         $this->assertAuthenticated();
         $response->assertRedirect(route('dashboard', absolute: false));
+
+        $auditLog = AuditLog::query()->where('action', 'login.succeeded')->firstOrFail();
+
+        $this->assertSame($user->id, $auditLog->user_id);
+        $this->assertSame($user->name, $auditLog->actor_name);
+        $this->assertSame('203.0.113.42', $auditLog->ip_address);
+        $this->assertSame($userAgent, $auditLog->user_agent);
+        $this->assertSame('Google Chrome', $auditLog->browser);
+        $this->assertSame('133.0.0.0', $auditLog->browser_version);
+        $this->assertSame('Windows', $auditLog->platform);
+        $this->assertSame('10.0', $auditLog->platform_version);
+        $this->assertSame('Desktop', $auditLog->device_type);
+        $this->assertSame('siarsip.test', $auditLog->referrer_host);
+        $this->assertNotEmpty($auditLog->request_id);
     }
 
     public function test_unverified_users_can_authenticate_and_access_the_dashboard(): void
@@ -51,9 +72,16 @@ class AuthenticationTest extends TestCase
         $this->post('/login', [
             'email' => $user->email,
             'password' => 'wrong-password',
-        ]);
+        ])->assertSessionHasErrors('email');
 
         $this->assertGuest();
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => null,
+            'actor_name' => null,
+            'action' => 'login.failed',
+            'method' => 'POST',
+            'status_code' => 302,
+        ]);
     }
 
     public function test_users_can_logout(): void
@@ -64,5 +92,13 @@ class AuthenticationTest extends TestCase
 
         $this->assertGuest();
         $response->assertRedirect('/');
+
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $user->id,
+            'actor_name' => $user->name,
+            'action' => 'logout.succeeded',
+            'method' => 'POST',
+            'status_code' => 302,
+        ]);
     }
 }
