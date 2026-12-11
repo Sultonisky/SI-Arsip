@@ -157,7 +157,7 @@ export default function Create({ archiveYears }) {
                                             />
                                             <span className="ml-3 block">
                                                 <span className="block text-sm font-medium text-gray-900">Rahasia</span>
-                                                <span className="block text-xs text-gray-600 mt-1">Hanya dapat diakses Admin.</span>
+                                                <span className="block text-xs text-gray-600 mt-1">Perlu permission untuk mengajukan arsip.</span>
                                             </span>
                                         </div>
                                     </label>
