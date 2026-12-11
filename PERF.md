@@ -1,7 +1,7 @@
-# Performance Ledger
+# Catatan Performa
 
-This file tracks performance optimizations and experiments in the SIARSIP repository, including reverted ones.
+Catatan ini merekam optimasi dan eksperimen performa. Klaim dampak hanya dianggap terukur jika angka benchmark dicantumkan.
 
-| Idea | Target Bottleneck | Verdict | Why |
+| Perubahan | Area yang dituju | Status | Catatan |
 |---|---|---|---|
-| Cache Google Drive API calls in `ArchiveFileController` | High latency when loading Arsip (Surat Masuk/Keluar) page due to synchronous Google API requests. | **Kept** | Directly addresses network latency. The Google Drive API takes several seconds to return files. By using `Cache::remember` for 5 minutes, we avoid the N+1 and slow API bottleneck for subsequent loads, improving TTFB significantly. |
+| Cache hasil daftar Google Drive | Listing arsip di `ArchiveFileController` dan `GoogleDriveService` | Dipertahankan | Controller menyimpan hasil listing selama 5 menit; service menyimpan daftar file per folder selama 30 menit. Tujuannya mengurangi panggilan API berulang. Dampak performa belum dicatat dengan benchmark. |
