@@ -13,7 +13,7 @@ export default function PrimaryButton({
             disabled={isDisabled}
             aria-busy={loading}
             className={
-                `inline-flex min-h-[44px] items-center justify-center rounded-md border border-transparent bg-siarsip-terracottaDark px-5 py-2.5 text-xs font-bold uppercase tracking-widest text-white shadow-md transition duration-150 ease-in-out hover:bg-siarsip-heroDark focus:bg-siarsip-heroDark focus:outline-none focus:ring-2 focus:ring-siarsip-terracottaDark focus:ring-offset-2 focus:ring-offset-slate-950 active:bg-siarsip-heroDark disabled:cursor-not-allowed ${
+                `inline-flex min-h-[44px] items-center justify-center rounded-md border border-transparent bg-siarsip-terracottaDark px-5 py-2.5 text-xs font-bold uppercase tracking-widest text-white shadow-md transition duration-150 ease-in-out hover:bg-siarsip-heroDark focus:bg-siarsip-heroDark focus:outline-none focus:ring-2 focus:ring-siarsip-terracottaDark focus:ring-offset-2 focus:ring-offset-white active:bg-siarsip-heroDark disabled:cursor-not-allowed ${
                     isDisabled ? 'opacity-70 cursor-not-allowed' : ''
                 } ` + className
             }
