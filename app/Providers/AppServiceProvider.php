@@ -2,7 +2,10 @@
 
 namespace App\Providers;
 
+use App\Models\ArchiveYear;
+use App\Models\PendingUpload;
 use App\Models\User;
+use App\Observers\AuditLogObserver;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Vite;
@@ -23,6 +26,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        ArchiveYear::observe(AuditLogObserver::class);
+        PendingUpload::observe(AuditLogObserver::class);
+        User::observe(AuditLogObserver::class);
+
         Gate::before(function (User $user, string $ability): ?bool {
             return $user->hasRole('Super Admin') ? true : null;
         });
