@@ -13,18 +13,23 @@ const drawerWidth = 272;
 const theme = createTheme({
     palette: {
         primary: {
-            main: '#183153',
+            main: '#5C0200',
         },
         background: {
-            default: '#f5f7fb',
+            default: '#f8fafc',
             paper: '#ffffff',
         },
+        text: {
+            primary: '#0f172a',
+            secondary: '#475569',
+        },
+        divider: '#e2e8f0',
     },
     shape: {
         borderRadius: 12,
     },
     typography: {
-        fontFamily: '"Inter", "Roboto", "Arial", sans-serif',
+        fontFamily: '"Figtree", ui-sans-serif, system-ui, sans-serif',
     },
 });
 
@@ -35,9 +40,6 @@ export default function AuthenticatedLayout({ children }) {
     const isDesktop = useMediaQuery('(min-width:1200px)');
     const [mobileOpen, setMobileOpen] = useState(false);
     const navigationItems = getDashboardMenuItems(user, pendingUploadsCount);
-    const activeItem = navigationItems.find((item) => item.active);
-    const pageTitle =
-        activeItem?.label ?? (route().current('profile.*') ? 'Profil akun' : 'SI-ARSIP');
 
     return (
         <ThemeProvider theme={theme}>
@@ -48,7 +50,6 @@ export default function AuthenticatedLayout({ children }) {
                     drawerWidth={drawerWidth}
                     isDesktop={isDesktop}
                     onMenuClick={() => setMobileOpen(true)}
-                    pageTitle={pageTitle}
                     user={user}
                 />
                 <DashboardSidebar
@@ -57,7 +58,6 @@ export default function AuthenticatedLayout({ children }) {
                     navigationItems={navigationItems}
                     onClose={() => setMobileOpen(false)}
                     open={isDesktop || mobileOpen}
-                    user={user}
                 />
 
                 <Box
