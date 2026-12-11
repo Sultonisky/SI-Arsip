@@ -20,7 +20,7 @@ class ArchiveYearController extends Controller
 
         return Inertia::render('Dashboard/Arsip/Index', [
             'archiveYears' => $archiveYears,
-            'canManageArsip' => $user->hasRole(['Admin', 'Developer']) || $user->hasPermissionTo('manage-arsip'),
+            'canManageArsip' => $user->can('manage_archive_years') || $user->can('manage-arsip'),
         ]);
     }
 
@@ -106,7 +106,7 @@ class ArchiveYearController extends Controller
     public function destroy(Request $request, $id)
     {
         $user = $request->user();
-        if (! ($user->hasRole(['Admin', 'Developer']) || $user->hasPermissionTo('manage-arsip'))) {
+        if (! $user->can('manage_archive_years') && ! $user->can('manage-arsip')) {
             abort(403);
         }
 

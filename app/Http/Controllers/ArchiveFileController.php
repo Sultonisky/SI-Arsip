@@ -38,15 +38,15 @@ class ArchiveFileController extends Controller
         }
 
         $user = $request->user();
-        $isAdmin = $user->hasRole('Admin') || $user->hasPermissionTo('manage-arsip') || $user->hasPermissionTo('view-rahasia');
-        $canViewTerbatas = $user->hasRole('Admin') || $user->hasPermissionTo('view-terbatas');
+        $userCanViewRahasia = $user->can('manage-arsip') || $user->can('view-rahasia');
+        $userCanViewTerbatas = $userCanViewRahasia || $user->can('view-terbatas');
 
         return Inertia::render('Dashboard/Arsip/Year', [
             'archiveYear' => $archiveYear,
             'type' => $type,
             'typeLabel' => $type === 'masuk' ? 'Surat Masuk' : 'Surat Keluar',
-            'userIsAdmin' => $isAdmin,
-            'userCanViewTerbatas' => $canViewTerbatas,
+            'userCanViewRahasia' => $userCanViewRahasia,
+            'userCanViewTerbatas' => $userCanViewTerbatas,
         ]);
     }
 
@@ -63,17 +63,17 @@ class ArchiveFileController extends Controller
         }
 
         $user = $request->user();
-        $isAdmin = $user->hasRole(['Admin', 'Developer']) || $user->can('manage-arsip') || $user->can('view-rahasia');
+        $userCanViewRahasia = $user->can('manage-arsip') || $user->can('view-rahasia');
 
         if (! in_array($classification, ['biasa', 'terbatas', 'rahasia'], true)) {
             abort(403, 'Akses ditolak. Berkas tidak berada dalam direktori klasifikasi arsip yang valid.');
         }
 
-        if ($classification === 'terbatas' && ! $isAdmin && ! $user->can('view-terbatas')) {
+        if ($classification === 'terbatas' && ! $userCanViewRahasia && ! $user->can('view-terbatas')) {
             abort(403, 'Akses ditolak. Anda tidak memiliki izin untuk mengakses dokumen klasifikasi Terbatas.');
         }
 
-        if ($classification === 'rahasia' && ! $isAdmin) {
+        if ($classification === 'rahasia' && ! $userCanViewRahasia) {
             abort(403, 'Akses ditolak. Dokumen Rahasia hanya dapat diakses oleh Admin.');
         }
 
@@ -107,14 +107,14 @@ class ArchiveFileController extends Controller
 
         // Access Control
         $user = $request->user();
-        $isAdmin = $user->hasRole(['Admin', 'Developer']) || $user->can('manage-arsip') || $user->can('view-rahasia');
+        $userCanViewRahasia = $user->can('manage-arsip') || $user->can('view-rahasia');
 
-        if ($classification === 'terbatas' && ! $isAdmin && ! $user->can('view-terbatas')) {
+        if ($classification === 'terbatas' && ! $userCanViewRahasia && ! $user->can('view-terbatas')) {
             return redirect()->route('arsip.year', ['year' => $year])
                 ->with('error', 'Akses ditolak. Anda tidak memiliki izin untuk melihat dokumen klasifikasi Terbatas.');
         }
 
-        if ($classification === 'rahasia' && ! $isAdmin) {
+        if ($classification === 'rahasia' && ! $userCanViewRahasia) {
             return redirect()->route('arsip.year', ['year' => $year])
                 ->with('error', 'Akses ditolak. Dokumen Rahasia hanya dapat diakses oleh Admin.');
         }
@@ -232,7 +232,7 @@ class ArchiveFileController extends Controller
                 'label' => $enumClass->label(),
                 'color' => $enumClass->color(),
             ],
-            'userIsAdmin' => $isAdmin,
+            'userCanUpload' => $user->can('upload-dokumen') || $user->can('create_archive'),
             'files' => $files,
             'pagination' => [
                 'current_page' => $paginator->currentPage(),
@@ -254,7 +254,11 @@ class ArchiveFileController extends Controller
 
     public function update(Request $request, string $id)
     {
-        abort_unless($request->user()->hasRole(['Admin', 'Developer']) || $request->user()->can('manage-arsip'), 403, 'Akses ditolak. Anda tidak memiliki izin untuk mengubah nama arsip.');
+        abort_unless(
+            $request->user()->can('edit_archive') || $request->user()->can('manage-arsip'),
+            403,
+            'Akses ditolak. Anda tidak memiliki izin untuk mengubah nama arsip.'
+        );
 
         $request->validate([
             'name' => 'required|string|max:255',
@@ -277,7 +281,11 @@ class ArchiveFileController extends Controller
 
     public function destroy(Request $request, string $id)
     {
-        abort_unless($request->user()->hasRole(['Admin', 'Developer']) || $request->user()->can('manage-arsip'), 403, 'Akses ditolak. Anda tidak memiliki izin untuk menghapus arsip.');
+        abort_unless(
+            $request->user()->can('delete_archive') || $request->user()->can('manage-arsip'),
+            403,
+            'Akses ditolak. Anda tidak memiliki izin untuk menghapus arsip.'
+        );
 
         $request->validate([
             'year' => 'required|string',

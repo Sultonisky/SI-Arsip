@@ -22,7 +22,12 @@ class UploadController extends Controller
 
     public function index(Request $request): Response
     {
-        abort_unless($request->user()->hasRole(['Admin', 'Developer']) || $request->user()->can('upload-dokumen'), 403);
+        abort_unless(
+            $request->user()->can('upload-dokumen')
+                || $request->user()->can('approve_archive')
+                || $request->user()->can('manage-arsip'),
+            403
+        );
 
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
@@ -103,7 +108,10 @@ class UploadController extends Controller
 
     public function create(Request $request): Response
     {
-        abort_unless($request->user()->hasRole(['Admin', 'Developer']) || $request->user()->can('upload-dokumen'), 403);
+        abort_unless(
+            $request->user()->can('create_archive') || $request->user()->can('upload-dokumen'),
+            403
+        );
 
         $archiveYears = ArchiveYear::orderBy('year', 'desc')->get(['id', 'year', 'title']);
 
@@ -139,7 +147,10 @@ class UploadController extends Controller
 
     public function approve(Request $request, PendingUpload $upload): RedirectResponse
     {
-        abort_unless($request->user()->hasRole(['Admin', 'Developer']) || $request->user()->can('manage-arsip'), 403);
+        abort_unless(
+            $request->user()->can('approve_archive') || $request->user()->can('manage-arsip'),
+            403
+        );
 
         $request->validate([
             'gdrive_folder_id' => 'required|string',
@@ -197,7 +208,10 @@ class UploadController extends Controller
 
     public function reject(Request $request, PendingUpload $upload): RedirectResponse
     {
-        abort_unless($request->user()->hasRole(['Admin', 'Developer']) || $request->user()->can('manage-arsip'), 403);
+        abort_unless(
+            $request->user()->can('approve_archive') || $request->user()->can('manage-arsip'),
+            403
+        );
 
         $upload->update([
             'status' => 'rejected',
