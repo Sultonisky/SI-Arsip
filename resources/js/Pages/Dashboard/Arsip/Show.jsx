@@ -13,7 +13,7 @@ export default function Show({
     filters,
     errorMessage,
     classification,
-    userIsAdmin,
+    userCanUpload,
 }) {
     const pageErrors = usePage().props.errors ?? {};
     const [searchQuery, setSearchQuery] = useState(filters.search ?? '');
@@ -165,8 +165,8 @@ export default function Show({
                             </div>
                         </div>
                         <div className="mt-4 flex flex-col gap-3 md:mt-0 md:flex-row md:items-end">
-                            {/* Upload Button for Admin */}
-                            {userIsAdmin && (
+                            {/* Upload action is shown when the user has upload permission. */}
+                            {userCanUpload && (
                                 <Link
                                     href={route('upload.create')}
                                     className="inline-flex items-center justify-center px-4 py-2 border border-transparent rounded-md bg-white text-siarsip-terracotta font-medium hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-white transition-colors"

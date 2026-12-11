@@ -1,6 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 
-export default function Year({ archiveYear, type, typeLabel, userIsAdmin, userCanViewTerbatas }) {
+export default function Year({ archiveYear, type, typeLabel, userCanViewRahasia, userCanViewTerbatas }) {
     const isTypeSelected = !!type;
 
     return (
@@ -68,8 +68,8 @@ export default function Year({ archiveYear, type, typeLabel, userIsAdmin, userCa
                                 </div>
                             </Link>
 
-                            {/* TERBATAS — tampil jika userCanViewTerbatas atau userIsAdmin */}
-                            {(userCanViewTerbatas || userIsAdmin) && (
+                            {/* TERBATAS — tampil jika pengguna memiliki izin melihat klasifikasi terbatas atau rahasia */}
+                            {userCanViewTerbatas && (
                                 <Link
                                     href={route('arsip.show', { year: archiveYear.year, type: type, classification: 'terbatas' })}
                                     className="group relative rounded-xl overflow-hidden shadow-sm border border-gray-200 hover:shadow-md transition-all duration-300 transform hover:-translate-y-1"
@@ -90,8 +90,8 @@ export default function Year({ archiveYear, type, typeLabel, userIsAdmin, userCa
                                 </Link>
                             )}
 
-                            {/* RAHASIA — tampil hanya jika userIsAdmin */}
-                            {userIsAdmin && (
+                            {/* RAHASIA — tampil hanya jika pengguna memiliki izin */}
+                            {userCanViewRahasia && (
                                 <Link
                                     href={route('arsip.show', { year: archiveYear.year, type: type, classification: 'rahasia' })}
                                     className="group relative rounded-xl overflow-hidden shadow-sm border border-gray-200 hover:shadow-md transition-all duration-300 transform hover:-translate-y-1"
@@ -111,7 +111,7 @@ export default function Year({ archiveYear, type, typeLabel, userIsAdmin, userCa
                                             RAHASIA
                                         </span>
                                         <h3 className="text-gray-900 font-bold text-lg uppercase tracking-wide mb-1">Dokumen Rahasia</h3>
-                                        <p className="text-gray-600 text-sm">Hanya dapat diakses Admin</p>
+                                        <p className="text-gray-600 text-sm">Khusus pengguna dengan permission Rahasia</p>
                                         <span className="mt-4 text-red-700 font-bold group-hover:translate-x-1 transition-transform">&rarr;</span>
                                     </div>
                                 </Link>

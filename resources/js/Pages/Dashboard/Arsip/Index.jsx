@@ -101,7 +101,7 @@ export default function Index({ archiveYears, canManageArsip }) {
                                     </div>
                                 </Link>
                                 
-                                {/* Edit and Delete buttons for Admin/Developer */}
+                                {/* Edit and delete actions are shown when the user has archive-management permission. */}
                                 {canManageArsip && (
                                     <div className="absolute top-3 right-3 z-20 flex space-x-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                                         <button 
