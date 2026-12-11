@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'google_drive' => [
+        'credentials_json' => env('GOOGLE_CREDENTIALS_JSON'),
+        'credentials_path' => env('GOOGLE_APPLICATION_CREDENTIALS', storage_path('app/credentials/credentials.json')),
+    ],
+
 ];
