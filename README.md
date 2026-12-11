@@ -40,7 +40,7 @@ Setelah berhasil masuk, sistem menampilkan halaman Dasbor yang memuat:
   - **Dasbor:** Halaman ikhtisar data dan pintasan cepat.
   - **Arsip:** Akses utama menuju repositori dokumen per tahun anggaran.
   - **Pengajuan / Upload:** Modul pengunggahan dan pemantauan status berkas usulan.
-  - **FAQ:** Halaman petunjuk teknis dan tanya-jawab umum.
+  - **Panduan:** Panduan operasional SIARSIP dengan opsi unduh PDF.
   - **Manajemen Pengguna:** Panel pengaturan hak akses, tersedia bagi Super Admin dan pengguna yang memiliki permission `manage_users`.
   - **Menu Profil:** Akses pengaturan akun personel dan tombol keluar (*logout*).
 
@@ -102,8 +102,8 @@ Pengguna dengan permission `approve_archive` atau `manage-arsip` dapat memverifi
    - Mengubah kata sandi secara berkala guna memastikan standar keamanan informasi terpenuhi.
 3. Klik tombol **Simpan** untuk menerapkan perubahan.
 
-### 3.10. Bantuan Teknis dan FAQ
-Untuk membaca panduan format penamaan berkas, batasan ukuran unggah dokumen, serta ketentuan retensi arsip, silakan buka menu **FAQ** pada navigasi atas sistem.
+### 3.10. Panduan Penggunaan
+Buka menu **Panduan** pada navigasi sistem untuk melihat alur penggunaan SIARSIP. Pilih **Unduh PDF** untuk mengunduh salinan panduan. Ketentuan penamaan berkas dan retensi tetap mengikuti SOP resmi unit kerja.
 
 ---
 
