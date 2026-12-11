@@ -52,7 +52,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/upload/{upload}/approve', [UploadController::class, 'approve'])->name('upload.approve');
     Route::post('/upload/{upload}/reject', [UploadController::class, 'reject'])->name('upload.reject');
     Route::get('/users', [UserController::class, 'index'])->name('users.index');
-    Route::put('/users/{user}/roles', [UserController::class, 'updateRoles'])->name('users.update-roles');
+    Route::put('/users/{user}/access', [UserController::class, 'updateAccess'])->name('users.update-access');
+    Route::get('/permissions', [UserController::class, 'permissions'])->name('permissions.index');
+    Route::put('/permissions/{user}', [UserController::class, 'updatePermissions'])->name('permissions.update');
 });
 
 Route::middleware('auth')->group(function () {
