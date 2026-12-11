@@ -11,8 +11,14 @@ export default function DashboardStatCard({ description, icon: Icon, title, valu
             }}
         >
             <CardContent>
-                <Stack direction="row" alignItems="flex-start" justifyContent="space-between" gap={2}>
-                    <Stack spacing={0.75}>
+                <Stack
+                    direction="row"
+                    alignItems="flex-start"
+                    justifyContent="space-between"
+                    gap={2}
+                    sx={{ width: '100%' }}
+                >
+                    <Stack spacing={0.75} sx={{ flex: 1, minWidth: 0 }}>
                         <Typography variant="body2" color="text.secondary">
                             {title}
                         </Typography>
@@ -28,6 +34,8 @@ export default function DashboardStatCard({ description, icon: Icon, title, valu
                         sx={{
                             width: 44,
                             height: 44,
+                            ml: 'auto',
+                            flexShrink: 0,
                             bgcolor: 'action.hover',
                             color: 'primary.main',
                         }}

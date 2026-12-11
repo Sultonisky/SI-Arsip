@@ -1,6 +1,5 @@
 import { Link } from '@inertiajs/react';
 import {
-    Avatar,
     Badge,
     Box,
     Divider,
@@ -19,16 +18,7 @@ export default function DashboardSidebar({
     navigationItems,
     onClose,
     open,
-    user,
 }) {
-    const userInitials = user.name
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((part) => part[0])
-        .join('')
-        .toUpperCase();
-
     const drawer = (
         <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
             <Toolbar sx={{ minHeight: '72px !important', px: 2.5 }}>
@@ -84,11 +74,11 @@ export default function DashboardSidebar({
                                 minHeight: 46,
                                 color: item.active ? 'primary.main' : 'text.secondary',
                                 '&.Mui-selected': {
-                                    bgcolor: '#eaf0f8',
+                                    bgcolor: 'rgba(92, 2, 0, 0.08)',
                                     fontWeight: 700,
                                 },
                                 '&.Mui-selected:hover': {
-                                    bgcolor: '#e3ebf6',
+                                    bgcolor: 'rgba(92, 2, 0, 0.12)',
                                 },
                             }}
                         >
@@ -117,30 +107,6 @@ export default function DashboardSidebar({
                     );
                 })}
             </List>
-
-            <Box sx={{ mt: 'auto', p: 2 }}>
-                <Divider sx={{ mb: 2 }} />
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                    <Avatar
-                        sx={{
-                            width: 36,
-                            height: 36,
-                            bgcolor: 'primary.main',
-                            fontSize: 14,
-                        }}
-                    >
-                        {userInitials}
-                    </Avatar>
-                    <Box sx={{ minWidth: 0 }}>
-                        <Typography variant="body2" noWrap fontWeight={700}>
-                            {user.name}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary" noWrap>
-                            Akun aktif
-                        </Typography>
-                    </Box>
-                </Box>
-            </Box>
         </Box>
     );
 

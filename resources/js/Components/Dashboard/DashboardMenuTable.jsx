@@ -28,7 +28,7 @@ export default function DashboardMenuTable({ items }) {
                         sx={{
                             border: '1px solid',
                             borderColor: 'divider',
-                            borderRadius: 2,
+                            borderRadius: 1,
                         }}
                     >
                         <Table size="small" aria-label="Menu layanan dashboard" sx={{ minWidth: 560 }}>

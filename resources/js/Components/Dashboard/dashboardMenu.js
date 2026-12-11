@@ -1,7 +1,7 @@
 import {
     DashboardRounded,
     FolderOpenRounded,
-    HelpOutlineRounded,
+    MenuBookRounded,
     AdminPanelSettingsRounded,
     PeopleAltRounded,
     UploadFileRounded,
@@ -27,14 +27,14 @@ const menuDefinitions = [
         },
     },
     {
-        id: 'faq',
-        label: 'FAQ',
-        routeName: 'faq',
-        activeRoute: 'faq',
-        icon: HelpOutlineRounded,
+        id: 'guide',
+        label: 'Panduan',
+        routeName: 'guide',
+        activeRoute: 'guide',
+        icon: MenuBookRounded,
         quickLink: {
-            title: 'Panduan penggunaan',
-            description: 'Temukan jawaban untuk pertanyaan umum.',
+            title: 'Panduan Penggunaan',
+            description: 'Pelajari alur SIARSIP dan cetak panduan jika diperlukan.',
         },
     },
     {
@@ -63,7 +63,7 @@ const menuDefinitions = [
     },
     {
         id: 'permissions',
-        label: 'Manajemen Permission',
+        label: 'Hak Akses',
         routeName: 'permissions.index',
         activeRoute: 'permissions.*',
         icon: AdminPanelSettingsRounded,
