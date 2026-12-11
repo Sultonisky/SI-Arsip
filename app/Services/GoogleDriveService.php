@@ -19,8 +19,8 @@ class GoogleDriveService
         $this->client->setApplicationName('SIARSIP KUATHAN');
         $this->client->setScopes([Drive::DRIVE]);
 
-        $credentialsJson = env('GOOGLE_CREDENTIALS_JSON');
-        $credentialsPath = env('GOOGLE_APPLICATION_CREDENTIALS', storage_path('app/credentials/credentials.json'));
+        $credentialsJson = config('services.google_drive.credentials_json');
+        $credentialsPath = config('services.google_drive.credentials_path');
 
         if (! empty($credentialsJson)) {
             $decoded = json_decode($credentialsJson, true);
@@ -34,10 +34,20 @@ class GoogleDriveService
         $this->drive = new Drive($this->client);
     }
 
+    public function hasCredentials(): bool
+    {
+        $credentialsPath = config('services.google_drive.credentials_path');
+
+        return ! empty(config('services.google_drive.credentials_json'))
+            || (is_string($credentialsPath) && file_exists($credentialsPath));
+    }
+
     /**
      * Get files from a specific folder with caching.
+     *
+     * @return array<int, DriveFile>
      */
-    public function getFilesInFolder(string $folderId)
+    public function getFilesInFolder(string $folderId): array
     {
         $cacheKey = "drive_files_{$folderId}";
 
@@ -51,13 +61,15 @@ class GoogleDriveService
                     'q' => "'{$folderId}' in parents and mimeType != 'application/vnd.google-apps.folder' and trashed = false",
                     'spaces' => 'drive',
                     'pageToken' => $pageToken,
+                    'pageSize' => 1000,
+                    'orderBy' => 'createdTime desc',
                     'fields' => 'nextPageToken, files(id, name, mimeType, size, createdTime, modifiedTime, webViewLink, webContentLink)',
                 ]);
 
-                foreach ($response->files as $file) {
+                foreach ($response->getFiles() ?? [] as $file) {
                     $files[] = $file;
                 }
-                $pageToken = $response->pageToken;
+                $pageToken = $response->getNextPageToken();
             } while ($pageToken != null);
 
             return $files;
