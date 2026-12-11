@@ -1,0 +1,18 @@
+{
+    "chat.mcp.workspaceRootConfig.enabled": true,
+    "files.exclude": {
+        "**/node_modules": true,
+        "**/vendor": true,
+        "storage/app/private/**": true
+    },
+    "search.exclude": {
+        "**/node_modules": true,
+        "**/vendor": true,
+        "storage/app/private/**": true
+    },
+    "files.watcherExclude": {
+        "**/node_modules/**": true,
+        "**/vendor/**": true,
+        "**/storage/app/private/**": true
+    }
+}
