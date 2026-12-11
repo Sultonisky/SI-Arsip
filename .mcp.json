@@ -1,10 +1,18 @@
 {
     "mcpServers": {
         "laravel-boost": {
+            "type": "stdio",
             "command": "php",
             "args": [
                 "artisan",
                 "boost:mcp"
+            ]
+        },
+        "context7": {
+            "type": "http",
+            "url": "https://mcp.context7.com/mcp",
+            "tools": [
+                "*"
             ]
         }
     }
