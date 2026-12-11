@@ -36,6 +36,7 @@ class HandleInertiaRequests extends Middleware
             || $user->can('upload-dokumen')
         ) : false;
         $canManageUsers = $user?->can('manage_users') ?? false;
+        $canViewAuditLogs = $user?->can('view_audit_logs') ?? false;
 
         return [
             ...parent::share($request),
@@ -50,6 +51,7 @@ class HandleInertiaRequests extends Middleware
                     'is_active' => (bool) $user->is_active,
                     'canUpload' => $canUpload,
                     'canManageUsers' => $canManageUsers,
+                    'canViewAuditLogs' => $canViewAuditLogs,
                 ]) : null,
             ],
             'pendingUploadsCount' => $canUpload ? PendingUpload::pending()->count() : 0,
