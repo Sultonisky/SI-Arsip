@@ -29,6 +29,7 @@ Arsitektur bounded context direncanakan sebagai arah pengembangan SI-Arsip ke de
 - **Telusuri arsip:** rute `arsip.*` → `ArchiveYearController` atau `ArchiveFileController` → `GoogleDriveService` → halaman `resources/js/Pages/Arsip/`.
 - **Ajukan dan proses upload:** `StoreUploadRequest` memvalidasi pengajuan → `UploadController` menyimpan data `PendingUpload` dan berkas sementara → admin menyetujui atau menolak → persetujuan mengirim berkas ke Google Drive.
 - **Kelola akun dan akses:** `UserController`, model `User`, seeder role/permission, dan middleware menentukan data serta tindakan yang tersedia bagi pengguna.
+- Role yang tersedia hanya `Super Admin`, `Admin`, dan `User`. Permission diberikan langsung ke pengguna; role `Super Admin` melewati seluruh pemeriksaan Gate.
 
 Ikuti pola yang sudah digunakan di modul terkait sebelum memperkenalkan abstraksi atau pendekatan baru. Periksa controller, request, komponen, dan test tetangga untuk contoh yang relevan.
 
@@ -47,8 +48,11 @@ Prasyarat: PHP sesuai `composer.json`, Composer, Node.js/npm, dan database lokal
 1. Pasang dependensi: `composer install` dan `npm ci`.
 2. Salin `.env.example` menjadi `.env`, lalu sesuaikan konfigurasi database lokal.
 3. Jalankan `php artisan key:generate` dan `php artisan migrate`.
-4. Untuk integrasi Google Drive, siapkan kredensial lokal melalui konfigurasi environment atau `storage/app/credentials/credentials.json`. Jangan commit kredensial.
-5. Jalankan aplikasi dengan `php artisan serve` dan `npm run dev`.
+4. Untuk akun contoh lokal, isi `SEED_DEMO_PASSWORD` dengan password lokal minimal 12 karakter, lalu jalankan `php artisan db:seed`. Seeder akun contoh menolak berjalan di production.
+5. Untuk integrasi Google Drive, siapkan kredensial lokal melalui konfigurasi environment atau `storage/app/credentials/credentials.json`. Jangan commit kredensial.
+6. Jalankan aplikasi dengan `php artisan serve` dan `npm run dev`.
+
+Untuk impor personel yang dijalankan secara eksplisit, simpan JSON lokal di `storage/app/private/personnel.json`, isi `SEED_USERS_PASSWORD`, lalu jalankan `php artisan seed:users`. Setiap record memuat `name`, `email`, `role`, dan `permissions` langsung untuk akun tersebut. Di production, perintah memerlukan `--force`; jangan pernah commit file JSON tersebut. Password awal dibagikan ke akun baru, jadi minta pengguna menggantinya setelah login.
 
 Tanpa file kredensial Google Drive lokal, `ArchiveFileController` menampilkan data contoh untuk halaman daftar arsip. Gunakan konfigurasi dan layanan palsu/mock dalam test; jangan mengandalkan layanan eksternal.
 
