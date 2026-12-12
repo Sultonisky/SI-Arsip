@@ -5,6 +5,8 @@ import SecondaryButton from '@/Components/SecondaryButton';
 import Modal from '@/Components/Modal';
 import TablePagination from '@/Components/Dashboard/TablePagination';
 import InputError from '@/Components/InputError';
+import SelectInput from '@/Components/SelectInput';
+import SearchInput from '@/Components/SearchInput';
 
 export default function Index({ users, roles, permissions, filters }) {
     const pageErrors = usePage().props.errors ?? {};
@@ -95,39 +97,28 @@ export default function Index({ users, roles, permissions, filters }) {
                                 onSubmit={applyFilters}
                                 className="mb-6 grid grid-cols-1 items-end gap-4 md:grid-cols-[minmax(0,1fr)_16rem_auto]"
                             >
-                                <label htmlFor="user-search" className="block">
-                                    <span className="mb-1.5 block text-sm font-medium text-gray-700">
-                                        Cari nama atau email
-                                    </span>
-                                    <input
+                                <div>
+                                    <SearchInput
                                         id="user-search"
-                                        type="search"
+                                        label="Cari nama atau email"
                                         value={search}
                                         onChange={(event) => setSearch(event.target.value)}
-                                        maxLength={100}
-                                        className="block w-full rounded-md border-gray-300 bg-white text-gray-900 placeholder:text-gray-500 focus:border-siarsip-terracotta focus:ring-siarsip-terracotta"
                                     />
                                     <InputError message={pageErrors.search} className="mt-1" />
-                                </label>
-                                <label htmlFor="user-role-filter" className="block">
-                                    <span className="mb-1.5 block text-sm font-medium text-gray-700">
-                                        Filter peran
-                                    </span>
-                                    <select
+                                </div>
+                                <div>
+                                    <SelectInput
                                         id="user-role-filter"
+                                        label="Filter peran"
                                         value={roleFilter}
                                         onChange={(event) => setRoleFilter(event.target.value)}
-                                        className="block w-full rounded-md border-gray-300 bg-white text-gray-900 focus:border-siarsip-terracotta focus:ring-siarsip-terracotta"
-                                    >
-                                        <option value="">Semua peran</option>
-                                        {roles.map((role) => (
-                                            <option key={role} value={role}>
-                                                {role}
-                                            </option>
-                                        ))}
-                                    </select>
+                                        options={[
+                                            { value: '', label: 'Semua peran' },
+                                            ...roles.map((role) => ({ value: role, label: role })),
+                                        ]}
+                                    />
                                     <InputError message={pageErrors.role} className="mt-1" />
-                                </label>
+                                </div>
                                 <div className="flex gap-2">
                                     <PrimaryButton type="submit">Terapkan</PrimaryButton>
                                     <SecondaryButton type="button" onClick={clearFilters}>
