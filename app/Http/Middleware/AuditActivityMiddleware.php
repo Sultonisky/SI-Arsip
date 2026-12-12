@@ -25,6 +25,7 @@ class AuditActivityMiddleware
         'arsip.file.destroy',
         'arsip.file.stream',
         'arsip.file.update',
+        'audit-logs.export',
         'guide.download',
         'logout',
     ];
