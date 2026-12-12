@@ -1,21 +1,39 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import FileDownloadRounded from '@mui/icons-material/FileDownloadRounded';
+import { Button } from '@mui/material';
 import TablePagination from '@/Components/Dashboard/TablePagination';
 import InputError from '@/Components/InputError';
 import Modal from '@/Components/Modal';
+import SelectInput from '@/Components/SelectInput';
+import SearchInput from '@/Components/SearchInput';
 
 const numberFormatter = new Intl.NumberFormat('id-ID');
 
-export default function Index({ logs, totalCount, filters }) {
+export default function Index({ logs, totalCount, actionOptions, filters }) {
     const [search, setSearch] = useState(filters.search ?? '');
+    const [actionFilter, setActionFilter] = useState(filters.action ?? '');
+    const [statusFilter, setStatusFilter] = useState(filters.status ?? '');
+    const [sourceFilter, setSourceFilter] = useState(filters.source ?? '');
     const [selectedLog, setSelectedLog] = useState(null);
     const pageErrors = usePage().props.errors ?? {};
 
-    const applyFilters = (event) => {
-        event.preventDefault();
+    useEffect(() => {
+        setSearch(filters.search ?? '');
+        setActionFilter(filters.action ?? '');
+        setStatusFilter(filters.status ?? '');
+        setSourceFilter(filters.source ?? '');
+    }, [filters.action, filters.search, filters.source, filters.status]);
 
+    const visitFilters = (overrides = {}) => {
+        const action = overrides.action ?? actionFilter;
+        const status = overrides.status ?? statusFilter;
+        const source = overrides.source ?? sourceFilter;
         const query = {};
         if (search.trim()) query.search = search.trim();
+        if (action) query.action = action;
+        if (status) query.status = status;
+        if (source) query.source = source;
 
         router.get(route('audit-logs.index'), query, {
             preserveScroll: true,
@@ -24,14 +42,46 @@ export default function Index({ logs, totalCount, filters }) {
         });
     };
 
+    const applyFilters = (event) => {
+        event.preventDefault();
+        visitFilters();
+    };
+
+    const updateActionFilter = (event) => {
+        const action = event.target.value;
+        setActionFilter(action);
+        visitFilters({ action });
+    };
+
+    const updateStatusFilter = (event) => {
+        const status = event.target.value;
+        setStatusFilter(status);
+        visitFilters({ status });
+    };
+
+    const updateSourceFilter = (event) => {
+        const source = event.target.value;
+        setSourceFilter(source);
+        visitFilters({ source });
+    };
+
     const clearFilters = () => {
         setSearch('');
+        setActionFilter('');
+        setStatusFilter('');
+        setSourceFilter('');
         router.get(route('audit-logs.index'), {}, {
             preserveScroll: true,
             preserveState: true,
             replace: true,
         });
     };
+
+    const exportQuery = {};
+    if (search.trim()) exportQuery.search = search.trim();
+    if (actionFilter) exportQuery.action = actionFilter;
+    if (statusFilter) exportQuery.status = statusFilter;
+    if (sourceFilter) exportQuery.source = sourceFilter;
 
     return (
         <>
@@ -48,43 +98,94 @@ export default function Index({ logs, totalCount, filters }) {
 
             <div className="px-4 pb-8 pt-6 sm:px-6 lg:px-8">
                 <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-                    <div className="border-b border-gray-200 bg-gray-50 px-6 py-4">
-                        <p className="text-sm text-gray-600">Total aktivitas tercatat</p>
-                        <p className="mt-1 text-2xl font-bold text-slate-900">
-                            {numberFormatter.format(totalCount)}
-                        </p>
-                        {search.trim() && (
-                            <p className="mt-1 text-sm text-gray-600">
-                                Hasil pencarian: {numberFormatter.format(logs.total)}
+                    <div className="flex flex-col gap-3 border-b border-gray-200 bg-gray-50 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <p className="text-sm text-gray-600">Total aktivitas tercatat</p>
+                            <p className="mt-1 text-2xl font-bold text-slate-900">
+                                {numberFormatter.format(totalCount)}
                             </p>
-                        )}
+                            {(search.trim() || actionFilter || statusFilter || sourceFilter) && (
+                                <p className="mt-1 text-sm text-gray-600">
+                                    Hasil pencarian: {numberFormatter.format(logs.total)}
+                                </p>
+                            )}
+                        </div>
+                        <Button
+                            component="a"
+                            href={route('audit-logs.export', exportQuery)}
+                            variant="contained"
+                            color="primary"
+                            size="small"
+                            startIcon={<FileDownloadRounded />}
+                        >
+                            Ekspor Excel
+                        </Button>
                     </div>
 
                     <div className="p-6 text-gray-700">
                         <form
                             onSubmit={applyFilters}
-                            className="mb-6 flex flex-col items-end gap-3 sm:flex-row"
+                            className="mb-6 grid grid-cols-1 items-end gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_minmax(12rem,1fr)_minmax(10rem,0.8fr)_minmax(12rem,1fr)_auto]"
                         >
-                            <label htmlFor="audit-search" className="block w-full">
-                                <span className="mb-1.5 block text-sm font-medium text-gray-700">
-                                    Cari pengguna, aktivitas, atau data
-                                </span>
-                                <input
+                            <div>
+                                <SearchInput
                                     id="audit-search"
-                                    type="search"
+                                    label="Cari pengguna, aktivitas, atau data"
                                     value={search}
                                     onChange={(event) => setSearch(event.target.value)}
-                                    maxLength={100}
-                                    className="block w-full rounded-md border-gray-300 bg-white text-gray-900 focus:border-siarsip-terracotta focus:ring-siarsip-terracotta"
                                 />
                                 <InputError message={pageErrors.search} className="mt-1" />
-                            </label>
-                            <div className="flex shrink-0 gap-2">
+                            </div>
+                            <div>
+                                <SelectInput
+                                    id="audit-action-filter"
+                                    label="Jenis aktivitas"
+                                    value={actionFilter}
+                                    onChange={updateActionFilter}
+                                    options={[
+                                        { value: '', label: 'Semua aktivitas' },
+                                        ...actionOptions.map((action) => ({
+                                            value: action,
+                                            label: action,
+                                        })),
+                                    ]}
+                                />
+                                <InputError message={pageErrors.action} className="mt-1" />
+                            </div>
+                            <div>
+                                <SelectInput
+                                    id="audit-status-filter"
+                                    label="Hasil aktivitas"
+                                    value={statusFilter}
+                                    onChange={updateStatusFilter}
+                                    options={[
+                                        { value: '', label: 'Semua hasil' },
+                                        { value: 'success', label: 'Berhasil' },
+                                        { value: 'failed', label: 'Gagal (400+)' },
+                                    ]}
+                                />
+                                <InputError message={pageErrors.status} className="mt-1" />
+                            </div>
+                            <div>
+                                <SelectInput
+                                    id="audit-source-filter"
+                                    label="Sumber log"
+                                    value={sourceFilter}
+                                    onChange={updateSourceFilter}
+                                    options={[
+                                        { value: '', label: 'Semua sumber' },
+                                        { value: 'request', label: 'Request web' },
+                                        { value: 'model', label: 'Perubahan data' },
+                                    ]}
+                                />
+                                <InputError message={pageErrors.source} className="mt-1" />
+                            </div>
+                            <div className="flex flex-wrap gap-2 md:col-span-2 xl:col-span-1">
                                 <button
                                     type="submit"
                                     className="rounded-md bg-siarsip-terracotta px-4 py-2 text-sm font-medium text-white hover:bg-siarsip-terracottaDark"
                                 >
-                                    Cari
+                                    Terapkan
                                 </button>
                                 <button
                                     type="button"
