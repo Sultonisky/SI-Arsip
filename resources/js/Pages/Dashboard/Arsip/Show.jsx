@@ -3,6 +3,8 @@ import { useState } from 'react';
 import Modal from '@/Components/Modal';
 import TablePagination from '@/Components/Dashboard/TablePagination';
 import InputError from '@/Components/InputError';
+import SelectInput from '@/Components/SelectInput';
+import SearchInput from '@/Components/SearchInput';
 
 export default function Show({
     archiveYear,
@@ -182,32 +184,28 @@ export default function Show({
                                 onSubmit={handleSearch}
                                 className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(12rem,1fr)_10rem_auto]"
                             >
-                                <label htmlFor="archive-file-search" className="sr-only">
-                                    Cari nama dokumen
-                                </label>
-                                <input
+                                <SearchInput
                                     id="archive-file-search"
-                                    type="search"
+                                    ariaLabel="Cari nama dokumen"
                                     placeholder="Cari nama dokumen..."
                                     value={searchQuery}
                                     onChange={(event) => setSearchQuery(event.target.value)}
-                                    maxLength={100}
-                                    className="w-full rounded-md border border-gray-300 bg-white px-4 py-2 text-gray-900 focus:border-siarsip-terracotta focus:ring-siarsip-terracotta"
                                 />
                                 <InputError message={pageErrors.search} className="sm:col-span-3" />
                                 <label htmlFor="archive-file-type" className="sr-only">
                                     Filter tipe dokumen
                                 </label>
-                                <select
+                                <SelectInput
                                     id="archive-file-type"
                                     value={fileType}
                                     onChange={(event) => setFileType(event.target.value)}
-                                    className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-siarsip-terracotta focus:ring-siarsip-terracotta"
-                                >
-                                    <option value="all">Semua tipe</option>
-                                    <option value="pdf">PDF</option>
-                                    <option value="other">Dokumen lain</option>
-                                </select>
+                                    ariaLabel="Filter tipe dokumen"
+                                    options={[
+                                        { value: 'all', label: 'Semua tipe' },
+                                        { value: 'pdf', label: 'PDF' },
+                                        { value: 'other', label: 'Dokumen lain' },
+                                    ]}
+                                />
                                 <InputError
                                     message={pageErrors.file_type}
                                     className="sm:col-span-3"
