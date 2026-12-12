@@ -1,6 +1,7 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import PrimaryButton from '@/Components/PrimaryButton';
 import InputError from '@/Components/InputError';
+import SelectInput from '@/Components/SelectInput';
 
 export default function Index({ users, permissions, selectedUser, canAssignManageUsers }) {
     const { data, setData, put, processing, errors } = useForm({
@@ -56,24 +57,21 @@ export default function Index({ users, permissions, selectedUser, canAssignManag
                     <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
                         <form onSubmit={submitPermissions}>
                             <div className="border-b border-gray-200 p-6">
-                                <label htmlFor="permission-user" className="block">
-                                    <span className="mb-1.5 block text-sm font-medium text-gray-700">
-                                        Pilih pengguna
-                                    </span>
-                                    <select
+                                <div className="sm:max-w-xl">
+                                    <SelectInput
                                         id="permission-user"
+                                        label="Pilih pengguna"
                                         value={selectedUser?.id ?? ''}
                                         onChange={selectUser}
-                                        className="block w-full rounded-md border-gray-300 bg-white text-gray-900 focus:border-siarsip-terracotta focus:ring-siarsip-terracotta sm:max-w-xl"
-                                    >
-                                        <option value="">Pilih pengguna...</option>
-                                        {users.map((user) => (
-                                            <option key={user.id} value={user.id}>
-                                                {user.name} — {user.email}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </label>
+                                        options={[
+                                            { value: '', label: 'Pilih pengguna...' },
+                                            ...users.map((user) => ({
+                                                value: user.id,
+                                                label: `${user.name} — ${user.email}`,
+                                            })),
+                                        ]}
+                                    />
+                                </div>
 
                                 {selectedUser && (
                                     <p className="mt-3 text-sm text-gray-600">
