@@ -7,6 +7,8 @@ use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
@@ -153,7 +155,7 @@ class AuditLogTest extends TestCase
         $user = $this->createAuditLogsForNumbering();
 
         $this->actingAs($user)
-            ->get(route('audit-logs.index', ['page' => 2, 'search' => 'Numbering Activity']))
+            ->get(route('audit-logs.index', ['page' => 3, 'search' => 'Numbering Activity']))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('logs.total', 21)
                 ->where('logs.data.0.number', 1)
@@ -170,6 +172,177 @@ class AuditLogTest extends TestCase
                 ->where('logs.total', 21)
                 ->where('logs.data.0.number', 21)
                 ->where('logs.data.0.actor_name', 'Numbering Activity 0'));
+    }
+
+    public function test_audit_logs_are_paginated_ten_per_page(): void
+    {
+        $user = $this->createAuditLogsForNumbering();
+
+        $this->actingAs($user)
+            ->get(route('audit-logs.index', ['search' => 'Numbering Activity']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('logs.per_page', 10)
+                ->where('logs.last_page', 3)
+                ->has('logs.data', 10));
+    }
+
+    public function test_activity_filters_can_be_combined_and_return_matching_logs(): void
+    {
+        $user = User::factory()->create();
+        $user->givePermissionTo(Permission::firstOrCreate([
+            'name' => 'view_audit_logs',
+            'guard_name' => 'web',
+        ]));
+
+        AuditLog::query()->create([
+            'actor_name' => 'Failed login',
+            'action' => 'login.failed',
+            'method' => 'POST',
+            'status_code' => 422,
+        ]);
+        AuditLog::query()->create([
+            'actor_name' => 'Successful login',
+            'action' => 'login.failed',
+            'method' => 'POST',
+            'status_code' => 200,
+        ]);
+        AuditLog::query()->create([
+            'actor_name' => 'Model change',
+            'action' => 'login.failed',
+            'method' => 'MODEL',
+            'status_code' => 422,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('audit-logs.index', [
+                'action' => 'login.failed',
+                'status' => 'failed',
+                'source' => 'request',
+            ]))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('logs.total', 1)
+                ->where('logs.data.0.actor_name', 'Failed login')
+                ->where('filters.action', 'login.failed')
+                ->where('filters.status', 'failed')
+                ->where('filters.source', 'request')
+                ->where('actionOptions.0', 'login.failed'));
+    }
+
+    public function test_user_with_view_permission_can_export_filtered_audit_logs_as_xlsx(): void
+    {
+        $this->travelTo('2026-12-12 21:00:00');
+
+        $user = User::factory()->create();
+        $user->givePermissionTo(Permission::firstOrCreate([
+            'name' => 'view_audit_logs',
+            'guard_name' => 'web',
+        ]));
+
+        AuditLog::query()->create([
+            'actor_name' => '=1+1',
+            'action' => 'login.failed',
+            'method' => 'POST',
+            'status_code' => 422,
+            'ip_address' => '203.0.113.15',
+            'created_at' => now(),
+        ]);
+        AuditLog::query()->create([
+            'actor_name' => 'Excluded Activity',
+            'action' => 'user.updated',
+            'method' => 'MODEL',
+            'status_code' => 200,
+            'created_at' => now()->subMinute(),
+        ]);
+
+        $response = $this->actingAs($user)
+            ->get(route('audit-logs.export', [
+                'action' => 'login.failed',
+                'status' => 'failed',
+            ]));
+
+        $response
+            ->assertDownload('audit-logs-20261212-210000.xlsx')
+            ->assertStreamed();
+
+        $temporaryFile = tempnam(sys_get_temp_dir(), 'audit-logs-');
+        $this->assertNotFalse($temporaryFile);
+
+        try {
+            $this->assertNotFalse(file_put_contents($temporaryFile, $response->streamedContent()));
+            $spreadsheet = IOFactory::load($temporaryFile);
+            $worksheet = $spreadsheet->getActiveSheet();
+
+            $this->assertSame('Aktivitas', $worksheet->getCell('F1')->getValue());
+            $this->assertSame(1, $worksheet->getCell('A2')->getValue());
+            $this->assertSame('=1+1', $worksheet->getCell('D2')->getValue());
+            $this->assertSame(DataType::TYPE_STRING, $worksheet->getCell('D2')->getDataType());
+            $this->assertSame('login.failed', $worksheet->getCell('F2')->getValue());
+            $this->assertSame(422, $worksheet->getCell('I2')->getValue());
+            $this->assertSame('203.0.113.15', $worksheet->getCell('L2')->getValue());
+            $this->assertSame(2, $worksheet->getHighestDataRow());
+
+            $spreadsheet->disconnectWorksheets();
+        } finally {
+            if (is_file($temporaryFile)) {
+                unlink($temporaryFile);
+            }
+        }
+
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $user->id,
+            'action' => 'audit-logs.export',
+            'status_code' => 200,
+        ]);
+    }
+
+    public function test_audit_log_export_is_forbidden_without_view_permission(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get(route('audit-logs.export'))
+            ->assertForbidden();
+    }
+
+    public function test_unfiltered_export_does_not_include_its_own_audit_event(): void
+    {
+        $user = User::factory()->create();
+        $user->givePermissionTo(Permission::firstOrCreate([
+            'name' => 'view_audit_logs',
+            'guard_name' => 'web',
+        ]));
+        $expectedLogCount = AuditLog::query()->count();
+
+        $response = $this->actingAs($user)->get(route('audit-logs.export'));
+        $response->assertDownload()->assertStreamed();
+
+        $temporaryFile = tempnam(sys_get_temp_dir(), 'audit-logs-');
+        $this->assertNotFalse($temporaryFile);
+
+        try {
+            $this->assertNotFalse(file_put_contents($temporaryFile, $response->streamedContent()));
+            $spreadsheet = IOFactory::load($temporaryFile);
+            $worksheet = $spreadsheet->getActiveSheet();
+            $exportedActions = [];
+
+            for ($row = 2; $row <= $worksheet->getHighestDataRow(); $row++) {
+                $exportedActions[] = $worksheet->getCell("F{$row}")->getValue();
+            }
+
+            $this->assertSame($expectedLogCount + 1, $worksheet->getHighestDataRow());
+            $this->assertNotContains('audit-logs.export', $exportedActions);
+            $spreadsheet->disconnectWorksheets();
+        } finally {
+            if (is_file($temporaryFile)) {
+                unlink($temporaryFile);
+            }
+        }
+
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $user->id,
+            'action' => 'audit-logs.export',
+            'status_code' => 200,
+        ]);
     }
 
     public function test_audit_log_page_is_forbidden_without_view_permission(): void
