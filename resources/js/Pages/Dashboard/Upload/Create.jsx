@@ -3,6 +3,7 @@ import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
 import PrimaryButton from '@/Components/PrimaryButton';
+import SelectInput from '@/Components/SelectInput';
 
 export default function Create({ archiveYears }) {
     const { data, setData, post, processing, errors } = useForm({
@@ -72,37 +73,38 @@ export default function Create({ archiveYears }) {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                                 {/* Tahun Anggaran */}
                                 <div>
-                                    <InputLabel htmlFor="year" value="Tahun Anggaran" />
-                                    <select
+                                    <SelectInput
                                         id="year"
                                         name="year"
+                                        label="Tahun Anggaran"
                                         value={data.year}
                                         onChange={(e) => setData('year', e.target.value)}
-                                        className="mt-1 block w-full rounded-md border-gray-300 bg-white text-gray-900 shadow-sm focus:border-siarsip-terracotta focus:ring-siarsip-terracotta"
                                         required
-                                    >
-                                        <option value="" disabled>Pilih Tahun Anggaran</option>
-                                        {archiveYears.map((ay) => (
-                                            <option key={ay.id} value={ay.year}>T.A. {ay.year} - {ay.title}</option>
-                                        ))}
-                                    </select>
+                                        options={[
+                                            { value: '', label: 'Pilih Tahun Anggaran', disabled: true },
+                                            ...archiveYears.map((year) => ({
+                                                value: year.year,
+                                                label: `T.A. ${year.year} - ${year.title}`,
+                                            })),
+                                        ]}
+                                    />
                                     <InputError message={errors.year} className="mt-2" />
                                 </div>
 
                                 {/* Tipe Surat */}
                                 <div>
-                                    <InputLabel htmlFor="type" value="Tipe Surat" />
-                                    <select
+                                    <SelectInput
                                         id="type"
                                         name="type"
+                                        label="Tipe Surat"
                                         value={data.type}
                                         onChange={(e) => setData('type', e.target.value)}
-                                        className="mt-1 block w-full rounded-md border-gray-300 bg-white text-gray-900 shadow-sm focus:border-siarsip-terracotta focus:ring-siarsip-terracotta"
                                         required
-                                    >
-                                        <option value="masuk">Surat Masuk</option>
-                                        <option value="keluar">Surat Keluar</option>
-                                    </select>
+                                        options={[
+                                            { value: 'masuk', label: 'Surat Masuk' },
+                                            { value: 'keluar', label: 'Surat Keluar' },
+                                        ]}
+                                    />
                                     <InputError message={errors.type} className="mt-2" />
                                 </div>
                             </div>

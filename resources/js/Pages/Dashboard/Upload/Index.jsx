@@ -5,6 +5,8 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import TablePagination from '@/Components/Dashboard/TablePagination';
 import InputError from '@/Components/InputError';
+import SelectInput from '@/Components/SelectInput';
+import SearchInput from '@/Components/SearchInput';
 
 export default function Index({ pendingUploads, archiveYears, uploadYears, pendingCount, filters }) {
     const pageErrors = usePage().props.errors ?? {};
@@ -133,75 +135,60 @@ export default function Index({ pendingUploads, archiveYears, uploadYears, pendi
                             onSubmit={applyFilters}
                             className="grid grid-cols-1 gap-4 border-b border-gray-200 p-6 md:grid-cols-2 xl:grid-cols-5"
                         >
-                            <label htmlFor="upload-search" className="block xl:col-span-2">
-                                <span className="mb-1.5 block text-sm font-medium text-gray-700">
-                                    Cari dokumen atau pengunggah
-                                </span>
-                                <input
+                            <div className="xl:col-span-2">
+                                <SearchInput
                                     id="upload-search"
-                                    type="search"
+                                    label="Cari dokumen atau pengunggah"
                                     value={search}
                                     onChange={(event) => setSearch(event.target.value)}
-                                    maxLength={100}
-                                    className="block w-full rounded-md border-gray-300 bg-white text-gray-900 placeholder:text-gray-500 focus:border-siarsip-terracotta focus:ring-siarsip-terracotta"
                                 />
                                 <InputError message={pageErrors.search} className="mt-1" />
-                            </label>
-                            <label htmlFor="upload-year-filter" className="block">
-                                <span className="mb-1.5 block text-sm font-medium text-gray-700">
-                                    Tahun
-                                </span>
-                                <select
+                            </div>
+                            <div>
+                                <SelectInput
                                     id="upload-year-filter"
+                                    label="Tahun"
                                     value={yearFilter}
                                     onChange={(event) => setYearFilter(event.target.value)}
-                                    className="block w-full rounded-md border-gray-300 bg-white text-gray-900 focus:border-siarsip-terracotta focus:ring-siarsip-terracotta"
-                                >
-                                    <option value="">Semua tahun</option>
-                                    {uploadYears.map((year) => (
-                                        <option key={year} value={year}>
-                                            {year}
-                                        </option>
-                                    ))}
-                                </select>
+                                    options={[
+                                        { value: '', label: 'Semua tahun' },
+                                        ...uploadYears.map((year) => ({ value: year, label: year })),
+                                    ]}
+                                />
                                 <InputError message={pageErrors.year} className="mt-1" />
-                            </label>
-                            <label htmlFor="upload-type-filter" className="block">
-                                <span className="mb-1.5 block text-sm font-medium text-gray-700">
-                                    Tipe
-                                </span>
-                                <select
+                            </div>
+                            <div>
+                                <SelectInput
                                     id="upload-type-filter"
+                                    label="Tipe"
                                     value={typeFilter}
                                     onChange={(event) => setTypeFilter(event.target.value)}
-                                    className="block w-full rounded-md border-gray-300 bg-white text-gray-900 focus:border-siarsip-terracotta focus:ring-siarsip-terracotta"
-                                >
-                                    <option value="">Semua tipe</option>
-                                    <option value="masuk">Surat Masuk</option>
-                                    <option value="keluar">Surat Keluar</option>
-                                </select>
+                                    options={[
+                                        { value: '', label: 'Semua tipe' },
+                                        { value: 'masuk', label: 'Surat Masuk' },
+                                        { value: 'keluar', label: 'Surat Keluar' },
+                                    ]}
+                                />
                                 <InputError message={pageErrors.type} className="mt-1" />
-                            </label>
-                            <label htmlFor="upload-classification-filter" className="block">
-                                <span className="mb-1.5 block text-sm font-medium text-gray-700">
-                                    Klasifikasi
-                                </span>
-                                <select
+                            </div>
+                            <div>
+                                <SelectInput
                                     id="upload-classification-filter"
+                                    label="Klasifikasi"
                                     value={classificationFilter}
                                     onChange={(event) => setClassificationFilter(event.target.value)}
-                                    className="block w-full rounded-md border-gray-300 bg-white text-gray-900 focus:border-siarsip-terracotta focus:ring-siarsip-terracotta"
-                                >
-                                    <option value="">Semua klasifikasi</option>
-                                    <option value="biasa">Biasa</option>
-                                    <option value="terbatas">Terbatas</option>
-                                    <option value="rahasia">Rahasia</option>
-                                </select>
+                                    options={[
+                                        { value: '', label: 'Semua klasifikasi' },
+                                        { value: 'biasa', label: 'Biasa' },
+                                        { value: 'terbatas', label: 'Terbatas' },
+                                        { value: 'rahasia', label: 'Rahasia' },
+                                    ]}
+                                />
                                 <InputError
                                     message={pageErrors.classification}
                                     className="mt-1"
                                 />
-                            </label>
+                            </div>
                             <div className="flex gap-2 md:col-span-2 xl:col-span-5">
                                 <PrimaryButton type="submit">Terapkan filter</PrimaryButton>
                                 <SecondaryButton type="button" onClick={clearFilters}>
@@ -313,24 +300,21 @@ export default function Index({ pendingUploads, archiveYears, uploadYears, pendi
 
                     <form onSubmit={submitApprove}>
                         <div className="mb-6">
-                            <label htmlFor="gdrive_folder_id" className="block text-sm font-medium text-gray-700 mb-2">
-                                Folder Tahun Anggaran di Google Drive
-                            </label>
-                            <select
+                            <SelectInput
                                 id="gdrive_folder_id"
                                 name="gdrive_folder_id"
+                                label="Folder Tahun Anggaran di Google Drive"
                                 value={data.gdrive_folder_id}
                                 onChange={(e) => setData('gdrive_folder_id', e.target.value)}
-                                className="mt-1 block w-full rounded-md border-gray-300 bg-white text-gray-900 shadow-sm focus:border-siarsip-terracotta focus:ring-siarsip-terracotta"
                                 required
-                            >
-                                <option value="" disabled>Pilih Folder Induk...</option>
-                                {archiveYears.map((ay) => (
-                                    <option key={ay.id} value={ay.gdrive_folder_id}>
-                                        T.A. {ay.year} - {ay.title}
-                                    </option>
-                                ))}
-                            </select>
+                                options={[
+                                    { value: '', label: 'Pilih Folder Induk...', disabled: true },
+                                    ...archiveYears.map((year) => ({
+                                        value: year.gdrive_folder_id,
+                                        label: `T.A. ${year.year} - ${year.title}`,
+                                    })),
+                                ]}
+                            />
                             {errors.gdrive_folder_id && (
                                 <p className="mt-2 text-sm text-red-400">{errors.gdrive_folder_id}</p>
                             )}
