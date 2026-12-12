@@ -21,6 +21,9 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
 Route::middleware('auth')->group(function () {
     Route::get('/panduan', [GuideController::class, 'index'])->name('guide');
     Route::get('/panduan/download', [GuideController::class, 'download'])->name('guide.download');
+    Route::get('/audit-logs/export', [AuditLogController::class, 'export'])
+        ->middleware('can:view_audit_logs')
+        ->name('audit-logs.export');
     Route::get('/audit-logs', [AuditLogController::class, 'index'])
         ->middleware('can:view_audit_logs')
         ->name('audit-logs.index');
