@@ -27,6 +27,7 @@ class UploadControllerTest extends TestCase
                 'year' => '2026',
                 'type' => 'masuk',
                 'classification' => 'biasa',
+                'description' => $index === 1 ? 'Rincian untuk laporan pertama.' : null,
             ]);
         }
 
@@ -58,6 +59,7 @@ class UploadControllerTest extends TestCase
                 ->where('pendingUploads.current_page', 2)
                 ->has('pendingUploads.data', 1)
                 ->where('pendingUploads.data.0.title', 'Report 1')
+                ->where('pendingUploads.data.0.description', 'Rincian untuk laporan pertama.')
                 ->where('pendingCount', 12)
                 ->where('filters.year', '2026')
                 ->where('filters.type', 'masuk')

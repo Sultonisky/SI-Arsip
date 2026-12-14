@@ -94,6 +94,37 @@ class SecurityTest extends TestCase
         $response->assertRedirect(route('upload.index'));
     }
 
+    public function test_valid_jpeg_and_png_scan_uploads_pass_validation(): void
+    {
+        Storage::fake('local');
+
+        $admin = $this->userWithPermissions(['upload-dokumen']);
+
+        foreach (['scan.jpg', 'scan.png'] as $filename) {
+            $response = $this->actingAs($admin)->post('/upload', [
+                'title' => 'Surat hasil pemindaian',
+                'description' => 'Salinan hasil pemindaian dokumen.',
+                'year' => '2026',
+                'type' => 'masuk',
+                'classification' => 'biasa',
+                'file' => UploadedFile::fake()->image($filename, 10, 10),
+            ]);
+
+            $response->assertSessionHasNoErrors();
+            $response->assertRedirect(route('upload.index'));
+        }
+
+        $this->assertDatabaseHas('pending_uploads', [
+            'original_filename' => 'scan.jpg',
+            'status' => 'pending',
+        ]);
+        $this->assertDatabaseHas('pending_uploads', [
+            'original_filename' => 'scan.png',
+            'status' => 'pending',
+        ]);
+        $this->assertCount(2, Storage::disk('local')->allFiles('uploads/pending'));
+    }
+
     public function test_regular_user_cannot_delete_archive_file(): void
     {
         $viewer = User::factory()->create();
