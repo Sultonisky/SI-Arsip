@@ -84,6 +84,49 @@ class AuthenticationTest extends TestCase
         ]);
     }
 
+    public function test_inactive_users_cannot_authenticate_with_valid_credentials(): void
+    {
+        $user = User::factory()->create([
+            'is_active' => false,
+            'nrp_nip' => 'TSTUSER001',
+        ]);
+
+        $this->post('/login', [
+            'email' => $user->nrp_nip,
+            'password' => 'password',
+        ])->assertSessionHasErrors([
+            'email' => 'Akun personel Anda dinonaktifkan. Hubungi administrator.',
+        ]);
+
+        $this->assertGuest();
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'login.failed',
+            'user_id' => null,
+        ]);
+        $this->assertDatabaseMissing('audit_logs', [
+            'action' => 'login.succeeded',
+            'user_id' => $user->id,
+        ]);
+    }
+
+    public function test_inactive_users_with_invalid_credentials_receive_the_generic_error(): void
+    {
+        $user = User::factory()->create(['is_active' => false]);
+
+        $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'wrong-password',
+        ])->assertSessionHasErrors([
+            'email' => trans('auth.failed'),
+        ]);
+
+        $this->assertGuest();
+        $this->assertDatabaseMissing('audit_logs', [
+            'action' => 'login.succeeded',
+            'user_id' => $user->id,
+        ]);
+    }
+
     public function test_users_can_logout(): void
     {
         $user = User::factory()->create();
