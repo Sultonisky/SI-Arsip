@@ -64,6 +64,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/upload/{upload}/approve', [UploadController::class, 'approve'])->name('upload.approve');
     Route::post('/upload/{upload}/reject', [UploadController::class, 'reject'])->name('upload.reject');
     Route::get('/users', [UserController::class, 'index'])->name('users.index');
+    Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
+    Route::put('/users/{user}/status', [UserController::class, 'updateStatus'])->name('users.update-status');
     Route::put('/users/{user}/access', [UserController::class, 'updateAccess'])->name('users.update-access');
     Route::get('/permissions', [UserController::class, 'permissions'])->name('permissions.index');
     Route::put('/permissions/{user}', [UserController::class, 'updatePermissions'])->name('permissions.update');
@@ -72,7 +74,6 @@ Route::middleware('auth')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
 require __DIR__.'/auth.php';
