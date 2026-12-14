@@ -366,13 +366,12 @@ class AuditLogTest extends TestCase
             ->assertRedirect(route('login'));
     }
 
-    public function test_account_deletion_keeps_the_actor_name_in_the_audit_trail(): void
+    public function test_model_deletion_keeps_the_actor_name_in_the_audit_trail(): void
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)
-            ->delete(route('profile.destroy'), ['password' => 'password'])
-            ->assertRedirect('/');
+        $this->actingAs($user);
+        $user->delete();
 
         $this->assertDatabaseHas('audit_logs', [
             'user_id' => null,

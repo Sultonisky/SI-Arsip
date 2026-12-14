@@ -36,7 +36,9 @@ class ArchiveFileControllerTest extends TestCase
                 'type' => 'masuk',
                 'classification' => 'rahasia',
             ]))
-            ->assertRedirect(route('arsip.year', ['year' => $archiveYear->year]));
+            ->assertRedirect(route('arsip.year', ['year' => $archiveYear->year]))
+            ->assertInertiaFlash('toast.message', 'Akses ditolak. Dokumen Rahasia hanya dapat diakses oleh Admin.')
+            ->assertInertiaFlash('toast.severity', 'error');
     }
 
     public function test_archive_file_table_search_filter_and_pagination_are_server_side(): void
