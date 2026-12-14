@@ -3,6 +3,26 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import InputError from '@/Components/InputError';
 import SelectInput from '@/Components/SelectInput';
 
+const permissionDescriptions = {
+    manage_users: 'Mengelola akun pengguna, termasuk data akun, role, dan permission yang diberikan.',
+    manage_user_status: 'Mengaktifkan atau menonaktifkan akun pengguna.',
+    view_audit_logs: 'Melihat dan mengunduh riwayat aktivitas pengguna di aplikasi.',
+    manage_settings: 'Direncanakan untuk mengubah pengaturan sistem; belum diterapkan pada fitur aplikasi saat ini.',
+    manage_archive_years: 'Menambah, mengubah, dan menghapus tahun atau periode arsip.',
+    manage_gdrive_folders: 'Direncanakan untuk mengelola folder Google Drive; belum diterapkan sebagai pemeriksaan akses saat ini.',
+    view_all_archives: 'Direncanakan untuk melihat arsip dari semua bagian; belum diterapkan sebagai pemeriksaan akses saat ini.',
+    view_subbag_archives: 'Direncanakan untuk melihat arsip sesuai bagian pengguna; belum diterapkan sebagai pemeriksaan akses saat ini.',
+    create_archive: 'Membuat pengajuan arsip baru untuk diunggah dan diproses.',
+    edit_archive: 'Mengubah nama dokumen arsip yang tersimpan.',
+    delete_archive: 'Menghapus dokumen arsip dari Google Drive.',
+    approve_archive: 'Menyetujui atau menolak pengajuan arsip, termasuk mengirim dokumen yang disetujui ke Google Drive.',
+    download_archive: 'Direncanakan untuk membatasi unduhan arsip; belum diterapkan sebagai pemeriksaan akses saat ini.',
+    'view-terbatas': 'Melihat dan membuka dokumen dengan klasifikasi Terbatas.',
+    'view-rahasia': 'Melihat dan membuka dokumen dengan klasifikasi Rahasia.',
+    'upload-dokumen': 'Mengakses menu upload dan mengirim dokumen sebagai pengajuan arsip.',
+    'manage-arsip': 'Akses penuh pengelolaan arsip, termasuk mengatur tahun arsip, mengubah atau menghapus dokumen, serta memproses pengajuan.',
+};
+
 export default function Index({
     users,
     permissions,
@@ -87,61 +107,69 @@ export default function Index({
                             </div>
 
                             <div className="p-6">
-                                <div className="mb-4">
-                                    <h3 className="text-base font-semibold text-gray-900">
-                                        Katalog Permission
-                                    </h3>
-                                    <p className="mt-1 text-sm text-gray-600">
-                                        Katalog tetap sama. Centang menunjukkan permission yang dimiliki pengguna terpilih.
+                                {selectedUser?.isSuperAdmin ? (
+                                    <p className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-600">
+                                        Super Admin memiliki akses penuh dan melewati seluruh pemeriksaan permission.
+                                        Rincian permission tidak ditampilkan dan tidak dapat diubah di halaman ini.
                                     </p>
-                                </div>
+                                ) : (
+                                    <>
+                                        <div className="mb-4">
+                                            <h3 className="text-base font-semibold text-gray-900">
+                                                Katalog Permission
+                                            </h3>
+                                            <p className="mt-1 text-sm text-gray-600">
+                                                Katalog tetap sama. Centang menunjukkan permission yang dimiliki pengguna terpilih.
+                                            </p>
+                                        </div>
 
-                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                    {permissions.map((permission) => {
-                                        const isManageUsersPermission = permission === 'manage_users';
-                                        const isManageUserStatusPermission = permission === 'manage_user_status';
-                                        const isDisabled = !selectedUser
-                                            || selectedUser.isSuperAdmin
-                                            || (isManageUsersPermission && !canAssignManageUsers)
-                                            || (isManageUserStatusPermission && !canAssignManageUserStatus);
+                                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                            {permissions.map((permission) => {
+                                                const description = permissionDescriptions[permission]
+                                                    ?? 'Deskripsi untuk permission ini belum tersedia.';
+                                                const isManageUsersPermission = permission === 'manage_users';
+                                                const isManageUserStatusPermission = permission === 'manage_user_status';
+                                                const isDisabled = !selectedUser
+                                                    || (isManageUsersPermission && !canAssignManageUsers)
+                                                    || (isManageUserStatusPermission && !canAssignManageUserStatus);
 
-                                        return (
-                                            <label
-                                                key={permission}
-                                                className={`flex items-center gap-3 rounded-lg border border-gray-200 px-4 py-3 text-sm text-gray-700 ${
-                                                    isDisabled ? 'cursor-not-allowed bg-gray-50' : 'cursor-pointer hover:bg-gray-50'
-                                                }`}
-                                            >
-                                                <input
-                                                    type="checkbox"
-                                                    value={permission}
-                                                    checked={Boolean(selectedUser && (
-                                                        selectedUser.isSuperAdmin
-                                                        || data.permissions.includes(permission)
-                                                    ))}
-                                                    disabled={isDisabled}
-                                                    onChange={(event) => handlePermissionChange(permission, event.target.checked)}
-                                                    className="h-4 w-4 rounded border-gray-300 text-siarsip-terracotta focus:ring-siarsip-terracotta"
-                                                />
-                                                <span>{permission.replace(/[-_]/g, ' ')}</span>
-                                            </label>
-                                        );
-                                    })}
-                                </div>
+                                                return (
+                                                    <label
+                                                        key={permission}
+                                                        className={`flex items-start gap-3 rounded-lg border border-gray-200 px-4 py-3 text-sm text-gray-700 ${
+                                                            isDisabled ? 'cursor-not-allowed bg-gray-50' : 'cursor-pointer hover:bg-gray-50'
+                                                        }`}
+                                                    >
+                                                        <input
+                                                            type="checkbox"
+                                                            value={permission}
+                                                            checked={Boolean(selectedUser && data.permissions.includes(permission))}
+                                                            disabled={isDisabled}
+                                                            onChange={(event) => handlePermissionChange(permission, event.target.checked)}
+                                                            className="mt-1 h-4 w-4 shrink-0 rounded border-gray-300 text-siarsip-terracotta focus:ring-siarsip-terracotta"
+                                                        />
+                                                        <span>
+                                                            <span className="font-medium text-gray-900">
+                                                                {permission.replace(/[-_]/g, ' ')}
+                                                            </span>
+                                                            <span className="mt-1 block text-xs leading-5 text-gray-600">
+                                                                {description}
+                                                            </span>
+                                                        </span>
+                                                    </label>
+                                                );
+                                            })}
+                                        </div>
 
-                                <InputError message={permissionError} className="mt-3" />
+                                        <InputError message={permissionError} className="mt-3" />
 
-                                {selectedUser?.isSuperAdmin && (
-                                    <p className="mt-3 text-sm text-gray-600">
-                                        Super Admin melewati seluruh permission; daftar ini tidak dapat diubah.
-                                    </p>
+                                        <div className="mt-6 flex justify-end">
+                                            <PrimaryButton disabled={!selectedUser || processing}>
+                                                {processing ? 'Menyimpan...' : 'Simpan Permission'}
+                                            </PrimaryButton>
+                                        </div>
+                                    </>
                                 )}
-
-                                <div className="mt-6 flex justify-end">
-                                    <PrimaryButton disabled={!selectedUser || selectedUser.isSuperAdmin || processing}>
-                                        {processing ? 'Menyimpan...' : 'Simpan Permission'}
-                                    </PrimaryButton>
-                                </div>
                             </div>
                         </form>
                     </div>
