@@ -50,7 +50,10 @@ class ArchiveYearController extends Controller
 
         ArchiveYear::create($data);
 
-        return redirect()->back()->with('success', 'Tahun anggaran berhasil ditambahkan.');
+        return Inertia::flash('toast', [
+            'message' => 'Tahun anggaran berhasil ditambahkan.',
+            'severity' => 'success',
+        ])->back();
     }
 
     /**
@@ -97,7 +100,10 @@ class ArchiveYearController extends Controller
 
         $archiveYear->update($data);
 
-        return redirect()->back()->with('success', 'Tahun anggaran berhasil diperbarui.');
+        return Inertia::flash('toast', [
+            'message' => 'Tahun anggaran berhasil diperbarui.',
+            'severity' => 'success',
+        ])->back();
     }
 
     /**
@@ -113,6 +119,9 @@ class ArchiveYearController extends Controller
         $archiveYear = ArchiveYear::findOrFail($id);
         $archiveYear->delete();
 
-        return redirect()->back()->with('success', 'Tahun anggaran berhasil dihapus.');
+        return Inertia::flash('toast', [
+            'message' => 'Tahun anggaran berhasil dihapus.',
+            'severity' => 'success',
+        ])->back();
     }
 }

@@ -110,13 +110,21 @@ class ArchiveFileController extends Controller
         $userCanViewRahasia = $user->can('manage-arsip') || $user->can('view-rahasia');
 
         if ($classification === 'terbatas' && ! $userCanViewRahasia && ! $user->can('view-terbatas')) {
-            return redirect()->route('arsip.year', ['year' => $year])
-                ->with('error', 'Akses ditolak. Anda tidak memiliki izin untuk melihat dokumen klasifikasi Terbatas.');
+            Inertia::flash('toast', [
+                'message' => 'Akses ditolak. Anda tidak memiliki izin untuk melihat dokumen klasifikasi Terbatas.',
+                'severity' => 'error',
+            ]);
+
+            return redirect()->route('arsip.year', ['year' => $year]);
         }
 
         if ($classification === 'rahasia' && ! $userCanViewRahasia) {
-            return redirect()->route('arsip.year', ['year' => $year])
-                ->with('error', 'Akses ditolak. Dokumen Rahasia hanya dapat diakses oleh Admin.');
+            Inertia::flash('toast', [
+                'message' => 'Akses ditolak. Dokumen Rahasia hanya dapat diakses oleh Admin.',
+                'severity' => 'error',
+            ]);
+
+            return redirect()->route('arsip.year', ['year' => $year]);
         }
 
         $filters = $request->validate([
@@ -273,9 +281,15 @@ class ArchiveFileController extends Controller
             $this->driveService->renameFile($id, $request->name);
             $this->clearCacheForFolder($request->year, $request->type, $request->classification);
 
-            return back()->with('success', 'Nama arsip berhasil diubah.');
+            return Inertia::flash('toast', [
+                'message' => 'Nama arsip berhasil diubah.',
+                'severity' => 'success',
+            ])->back();
         } catch (\Exception $e) {
-            return back()->with('error', 'Gagal mengubah nama arsip: '.$e->getMessage());
+            return Inertia::flash('toast', [
+                'message' => 'Gagal mengubah nama arsip: '.$e->getMessage(),
+                'severity' => 'error',
+            ])->back();
         }
     }
 
@@ -299,9 +313,15 @@ class ArchiveFileController extends Controller
             $this->driveService->deleteFile($id);
             $this->clearCacheForFolder($request->year, $request->type, $request->classification);
 
-            return back()->with('success', 'Arsip berhasil dihapus.');
+            return Inertia::flash('toast', [
+                'message' => 'Arsip berhasil dihapus.',
+                'severity' => 'success',
+            ])->back();
         } catch (\Exception $e) {
-            return back()->with('error', 'Gagal menghapus arsip: '.$e->getMessage());
+            return Inertia::flash('toast', [
+                'message' => 'Gagal menghapus arsip: '.$e->getMessage(),
+                'severity' => 'error',
+            ])->back();
         }
     }
 

@@ -142,7 +142,12 @@ class UploadController extends Controller
             'uploaded_by' => $request->user()->id,
         ]);
 
-        return redirect()->route('upload.index')->with('success', 'Dokumen berhasil diupload dan menunggu persetujuan.');
+        Inertia::flash('toast', [
+            'message' => 'Dokumen berhasil diupload dan menunggu persetujuan.',
+            'severity' => 'success',
+        ]);
+
+        return redirect()->route('upload.index');
     }
 
     public function approve(Request $request, PendingUpload $upload): RedirectResponse
@@ -163,7 +168,10 @@ class UploadController extends Controller
             $localFilePath = Storage::disk('local')->path('uploads/pending/'.$upload->stored_filename);
 
             if (! file_exists($localFilePath)) {
-                return back()->with('error', 'File fisik tidak ditemukan di server.');
+                return Inertia::flash('toast', [
+                    'message' => 'File fisik tidak ditemukan di server.',
+                    'severity' => 'error',
+                ])->back();
             }
 
             $mimeType = mime_content_type($localFilePath) ?: 'application/octet-stream';
@@ -199,10 +207,16 @@ class UploadController extends Controller
             // Clean up local file
             Storage::disk('local')->delete('uploads/pending/'.$upload->stored_filename);
 
-            return back()->with('success', 'Dokumen berhasil di-approve dan diupload ke Google Drive.');
+            return Inertia::flash('toast', [
+                'message' => 'Dokumen berhasil di-approve dan diupload ke Google Drive.',
+                'severity' => 'success',
+            ])->back();
 
         } catch (\Exception $e) {
-            return back()->with('error', 'Gagal upload ke Google Drive: '.$e->getMessage());
+            return Inertia::flash('toast', [
+                'message' => 'Gagal upload ke Google Drive: '.$e->getMessage(),
+                'severity' => 'error',
+            ])->back();
         }
     }
 
@@ -219,6 +233,9 @@ class UploadController extends Controller
 
         Storage::disk('local')->delete('uploads/pending/'.$upload->stored_filename);
 
-        return back()->with('success', 'Dokumen berhasil di-reject dan dihapus dari server.');
+        return Inertia::flash('toast', [
+            'message' => 'Dokumen berhasil di-reject dan dihapus dari server.',
+            'severity' => 'success',
+        ])->back();
     }
 }
