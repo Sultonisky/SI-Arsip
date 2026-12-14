@@ -46,21 +46,12 @@ class LoginRequest extends FormRequest
         $loginInput = $this->string('email')->trim()->toString();
         $loginField = filter_var($loginInput, FILTER_VALIDATE_EMAIL) ? 'email' : 'nrp_nip';
 
-        $user = User::where($loginField, $loginInput)->first();
-        if ($user && ! $user->is_active) {
-            RateLimiter::hit($this->throttleKey());
-
-            throw ValidationException::withMessages([
-                'email' => 'Akun personel Anda dinonaktifkan. Hubungi administrator.',
-            ]);
-        }
-
         $credentials = [
             $loginField => $loginInput,
             'password' => $this->string('password')->toString(),
         ];
 
-        if (! Auth::attempt($credentials, $this->boolean('remember'))) {
+        if (! Auth::validate($credentials)) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
@@ -68,6 +59,25 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        $user = User::query()->where($loginField, $loginInput)->first();
+
+        if ($user === null) {
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'email' => trans('auth.failed'),
+            ]);
+        }
+
+        if (! $user->is_active) {
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'email' => 'Akun personel Anda dinonaktifkan. Hubungi administrator.',
+            ]);
+        }
+
+        Auth::login($user, $this->boolean('remember'));
         RateLimiter::clear($this->throttleKey());
     }
 
