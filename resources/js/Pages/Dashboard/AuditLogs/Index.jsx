@@ -114,7 +114,10 @@ export default function Index({ logs, totalCount, actionOptions, filters }) {
                             component="a"
                             href={route('audit-logs.export', exportQuery)}
                             variant="contained"
-                            color="primary"
+                            sx={{
+                                backgroundColor: '#217346',
+                                '&:hover': { backgroundColor: '#185c37' },
+                            }}
                             size="small"
                             startIcon={<FileDownloadRounded />}
                         >
@@ -249,7 +252,7 @@ export default function Index({ logs, totalCount, actionOptions, filters }) {
                                                 <button
                                                     type="button"
                                                     onClick={() => setSelectedLog(log)}
-                                                    className="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-siarsip-terracotta"
+                                                    className="rounded-md border border-siarsip-terracotta px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-siarsip-terracotta"
                                                 >
                                                     Detail
                                                 </button>
