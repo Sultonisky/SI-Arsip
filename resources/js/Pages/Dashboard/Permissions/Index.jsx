@@ -3,7 +3,13 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import InputError from '@/Components/InputError';
 import SelectInput from '@/Components/SelectInput';
 
-export default function Index({ users, permissions, selectedUser, canAssignManageUsers }) {
+export default function Index({
+    users,
+    permissions,
+    selectedUser,
+    canAssignManageUsers,
+    canAssignManageUserStatus,
+}) {
     const { data, setData, put, processing, errors } = useForm({
         permissions: selectedUser?.permissions ?? [],
     });
@@ -93,9 +99,11 @@ export default function Index({ users, permissions, selectedUser, canAssignManag
                                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                     {permissions.map((permission) => {
                                         const isManageUsersPermission = permission === 'manage_users';
+                                        const isManageUserStatusPermission = permission === 'manage_user_status';
                                         const isDisabled = !selectedUser
                                             || selectedUser.isSuperAdmin
-                                            || (isManageUsersPermission && !canAssignManageUsers);
+                                            || (isManageUsersPermission && !canAssignManageUsers)
+                                            || (isManageUserStatusPermission && !canAssignManageUserStatus);
 
                                         return (
                                             <label
