@@ -5,8 +5,10 @@ import TextInput from '@/Components/TextInput';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SelectInput from '@/Components/SelectInput';
 
+const MAX_UPLOAD_FILE_SIZE = 50 * 1024 * 1024;
+
 export default function Create({ archiveYears }) {
-    const { data, setData, post, processing, errors } = useForm({
+    const { data, setData, post, processing, errors, setError, clearErrors } = useForm({
         title: '',
         description: '',
         year: archiveYears.length > 0 ? archiveYears[0].year : '',
@@ -20,41 +22,76 @@ export default function Create({ archiveYears }) {
         post(route('upload.store'));
     };
 
+    const handleFileChange = (event) => {
+        const file = event.target.files?.[0] ?? null;
+
+        clearErrors('file');
+
+        if (file && file.size > MAX_UPLOAD_FILE_SIZE) {
+            setData('file', null);
+            setError('file', 'Ukuran berkas melebihi 50 MB. Kompres file terlebih dahulu, lalu pilih kembali.');
+            event.target.value = '';
+
+            return;
+        }
+
+        setData('file', file);
+    };
+
     return (
         <>
-            <Head title="Upload Dokumen" />
+            <Head title="Ajukan Dokumen" />
 
-            <div className="px-4 pt-3 sm:px-6 lg:px-8">
-                <div className="flex flex-col md:flex-row md:items-center md:justify-between">
-                    <div>
-                        <div className="mb-2 flex items-center space-x-2 text-sm font-semibold text-siarsip-terracotta">
-                            <Link
-                                href={route('dashboard')}
-                                className="transition-colors hover:text-red-400"
-                            >
-                                Dashboard
-                            </Link>
-                            <span className="text-gray-500">&rarr;</span>
-                            <Link
-                                href={route('upload.index')}
-                                className="transition-colors hover:text-red-400"
-                            >
-                                Upload Dokumen
-                            </Link>
-                            <span className="text-gray-500">&rarr;</span>
-                            <span className="text-gray-700">Form Upload</span>
+            <div className="px-4 pb-8 pt-6 sm:px-6 lg:px-8">
+                <div className="w-full">
+                    <div className="mb-7 flex flex-col gap-5 border-b border-gray-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
+                        <div>
+                            <h2 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+                                Ajukan Dokumen
+                            </h2>
+                            <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-600 sm:text-base">
+                                Tentukan tahun dan jenis surat agar dokumen masuk ke direktori arsip yang sesuai.
+                            </p>
                         </div>
-                        <h2 className="text-2xl font-semibold leading-tight tracking-tight text-slate-900">
-                            Upload Dokumen
-                        </h2>
+                        <Link
+                            href={route('arsip.index')}
+                            className="inline-flex shrink-0 items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:border-siarsip-terracotta hover:text-siarsip-terracotta focus:outline-none focus:ring-2 focus:ring-siarsip-terracotta focus:ring-offset-2"
+                        >
+                            Lihat direktori Arsip
+                        </Link>
                     </div>
-                </div>
-            </div>
 
-            <div className="pt-6 pb-8">
-                <div className="max-w-4xl px-4 sm:px-6 lg:px-8">
-                    <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden p-6 sm:p-10">
+                    <div className="w-full">
+                        {archiveYears.length === 0 && (
+                            <div className="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">
+                                Belum ada tahun anggaran di direktori Arsip. Minta admin menambahkan tahun sebelum mengajukan dokumen.
+                            </div>
+                        )}
+
+                        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-8">
                         <form onSubmit={submit} encType="multipart/form-data">
+                            <div className="mb-6 rounded-lg border border-red-100 bg-red-50/70 p-4">
+                                <p className="text-xs font-bold uppercase tracking-wide text-siarsip-terracotta">
+                                    Tujuan di direktori Arsip
+                                </p>
+                                {data.year ? (
+                                    <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-gray-800">
+                                        <span>T.A. {data.year}</span>
+                                        <span className="text-gray-400">/</span>
+                                        <span>{data.type === 'masuk' ? 'Surat Masuk' : 'Surat Keluar'}</span>
+                                        <span className="text-gray-400">/</span>
+                                        <span className="capitalize">{data.classification}</span>
+                                    </p>
+                                ) : (
+                                    <p className="mt-2 text-sm text-gray-700">
+                                        Pilih tahun anggaran untuk menentukan tujuan dokumen.
+                                    </p>
+                                )}
+                                <p className="mt-2 text-xs leading-5 text-gray-600">
+                                    Dokumen yang dikirim akan menunggu persetujuan admin sebelum tampil di Arsip.
+                                </p>
+                            </div>
+
                             {/* Judul Dokumen */}
                             <div className="mb-6">
                                 <InputLabel htmlFor="title" value="Judul Dokumen" />
@@ -191,7 +228,8 @@ export default function Create({ archiveYears }) {
                                                 <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 13h3a3 3 0 0 0 0-6h-.025A5.56 5.56 0 0 0 16 6.5 5.5 5.5 0 0 0 5.207 5.021C5.137 5.017 5.071 5 5 5a4 4 0 0 0 0 8h2.167M10 15V6m0 0L8 8m2-2 2 2"/>
                                             </svg>
                                             <p className="mb-2 text-sm text-gray-600"><span className="font-semibold text-gray-900">Klik untuk upload</span> atau drag and drop</p>
-                                            <p className="text-xs text-gray-500">PDF, DOCX, XLSX, JPEG, PNG</p>
+                                            <p className="text-xs text-gray-500">PDF, DOC/DOCX, XLS/XLSX, PPT/PPTX, JPG/JPEG, PNG (maks. 50 MB)</p>
+                                            <p className="mt-1 text-xs text-gray-500">Kompres file terlebih dahulu jika ukurannya lebih besar. File tidak dikompres otomatis.</p>
                                             {data.file && (
                                                 <p className="mt-2 text-sm font-semibold text-siarsip-terracotta">{data.file.name}</p>
                                             )}
@@ -200,7 +238,8 @@ export default function Create({ archiveYears }) {
                                             id="file-upload" 
                                             type="file" 
                                             className="hidden" 
-                                            onChange={(e) => setData('file', e.target.files[0])}
+                                            accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png"
+                                            onChange={handleFileChange}
                                         />
                                     </label>
                                 </div>
@@ -208,11 +247,12 @@ export default function Create({ archiveYears }) {
                             </div>
 
                             <div className="flex items-center justify-end">
-                                <PrimaryButton className="ml-4" disabled={processing}>
-                                    {processing ? 'Menyimpan...' : 'Upload Dokumen'}
+                                <PrimaryButton className="ml-4 !bg-siarsip-terracotta hover:!bg-siarsip-terracottaDark focus:!ring-siarsip-terracotta" disabled={processing || archiveYears.length === 0 || Boolean(errors.file)}>
+                                    {processing ? 'Mengirim...' : 'Kirim untuk persetujuan'}
                                 </PrimaryButton>
                             </div>
                         </form>
+                    </div>
                     </div>
                 </div>
             </div>

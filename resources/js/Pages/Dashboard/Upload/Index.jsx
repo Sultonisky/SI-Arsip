@@ -8,6 +8,12 @@ import InputError from '@/Components/InputError';
 import SelectInput from '@/Components/SelectInput';
 import SearchInput from '@/Components/SearchInput';
 
+const classificationAccessDescriptions = {
+    biasa: 'Dapat diakses semua pegawai',
+    terbatas: 'Hanya untuk staf tertentu',
+    rahasia: 'Khusus pengguna dengan izin Rahasia',
+};
+
 export default function Index({ pendingUploads, archiveYears, uploadYears, pendingCount, filters }) {
     const pageErrors = usePage().props.errors ?? {};
     const [approveModal, setApproveModal] = useState(false);
@@ -92,50 +98,36 @@ export default function Index({ pendingUploads, archiveYears, uploadYears, pendi
 
     return (
         <>
-            <Head title="Dokumen Pending" />
+            <Head title="Pengajuan Upload" />
 
-            <div className="px-4 pt-3 sm:px-6 lg:px-8">
-                <div className="flex flex-col md:flex-row md:items-center md:justify-between">
-                    <div>
-                        <div className="mb-2 flex items-center space-x-2 text-sm font-semibold text-siarsip-terracotta">
-                            <Link
-                                href={route('dashboard')}
-                                className="transition-colors hover:text-red-400"
-                            >
-                                Dashboard
-                            </Link>
-                            <span className="text-gray-500">&rarr;</span>
-                            <span className="text-gray-700">Upload Dokumen</span>
+            <div className="px-4 pb-8 pt-6 sm:px-6 lg:px-8">
+                <div className="w-full">
+                    <div className="mb-7 flex flex-col gap-5 border-b border-gray-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
+                        <div>
+                            <h2 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+                                Pengajuan Upload
+                            </h2>
+                            <p className="mt-2 text-sm leading-6 text-gray-600 sm:text-base">
+                                {pendingCount} dokumen menunggu persetujuan sebelum masuk ke direktori Arsip.
+                            </p>
                         </div>
-                        <h2 className="text-2xl font-semibold leading-tight tracking-tight text-slate-900">
-                            Dokumen Pending
-                        </h2>
-                        <p className="mt-1 text-sm text-gray-600">
-                            {pendingCount} pengajuan menunggu persetujuan untuk diupload ke Google Drive
-                        </p>
-                    </div>
-                    <div className="mt-4 md:mt-0">
                         <Link
                             href={route('upload.create')}
-                            className="inline-flex items-center justify-center rounded-md border border-transparent bg-siarsip-terracotta px-4 py-2 font-medium text-white shadow-lg shadow-red-900/50 transition-colors hover:bg-siarsip-terracottaDark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
+                            className="inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-siarsip-terracotta px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-siarsip-terracottaDark focus:outline-none focus:ring-2 focus:ring-siarsip-terracotta focus:ring-offset-2"
                         >
-                            <svg className="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg className="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
                             </svg>
-                            Upload Baru
+                            Ajukan dokumen
                         </Link>
                     </div>
-                </div>
-            </div>
 
-            <div className="pt-6 pb-8">
-                <div className="w-full px-4 sm:px-6 lg:px-8">
-                    <div className="bg-white overflow-hidden shadow-sm sm:rounded-xl border border-gray-200">
+                    <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
                         <form
                             onSubmit={applyFilters}
-                            className="grid grid-cols-1 gap-4 border-b border-gray-200 p-6 md:grid-cols-2 xl:grid-cols-5"
+                            className="grid grid-cols-1 items-end gap-4 border-b border-gray-200 p-6 md:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(9rem,1fr))_auto]"
                         >
-                            <div className="xl:col-span-2">
+                            <div>
                                 <SearchInput
                                     id="upload-search"
                                     label="Cari dokumen atau pengunggah"
@@ -189,9 +181,13 @@ export default function Index({ pendingUploads, archiveYears, uploadYears, pendi
                                     className="mt-1"
                                 />
                             </div>
-                            <div className="flex gap-2 md:col-span-2 xl:col-span-5">
-                                <PrimaryButton type="submit">Terapkan filter</PrimaryButton>
-                                <SecondaryButton type="button" onClick={clearFilters}>
+                            <div className="flex gap-2 md:col-span-2 xl:col-span-1">
+                                <PrimaryButton type="submit">Terapkan</PrimaryButton>
+                                <SecondaryButton
+                                    type="button"
+                                    onClick={clearFilters}
+                                    className="!border-siarsip-terracotta !bg-transparent !text-siarsip-terracotta hover:!bg-siarsip-terracotta/10 focus:!ring-siarsip-terracotta"
+                                >
                                     Reset
                                 </SecondaryButton>
                             </div>
@@ -202,10 +198,10 @@ export default function Index({ pendingUploads, archiveYears, uploadYears, pendi
                                 <thead className="bg-gray-50">
                                     <tr>
                                         <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Dokumen</th>
-                                        <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Tujuan</th>
-                                        <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Klasifikasi</th>
-                                        <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Pengunggah</th>
-                                        <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Waktu Upload</th>
+                                        <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Tujuan arsip</th>
+                                        <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Klasifikasi akses</th>
+                                        <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Pengaju</th>
+                                        <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Waktu pengajuan</th>
                                         <th scope="col" className="px-6 py-4 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Aksi</th>
                                     </tr>
                                 </thead>
@@ -214,12 +210,31 @@ export default function Index({ pendingUploads, archiveYears, uploadYears, pendi
                                         pendingUploads.data.map((upload) => (
                                             <tr key={upload.id} className="hover:bg-gray-50 transition-colors">
                                                 <td className="px-6 py-4">
-                                                    <div className="text-sm font-medium text-gray-900">{upload.title}</div>
-                                                    <div className="text-xs text-gray-500 mt-1">{upload.original_filename}</div>
+                                                    <div className="flex flex-wrap items-center gap-2">
+                                                        <div className="text-sm font-medium text-gray-900">{upload.title}</div>
+                                                        <span className="inline-flex rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
+                                                            Menunggu persetujuan
+                                                        </span>
+                                                    </div>
+                                                    <div className="mt-1 break-all text-xs text-gray-500">
+                                                        Nama berkas: {upload.original_filename}
+                                                    </div>
+                                                    {upload.description && (
+                                                        <details className="mt-2 max-w-md text-xs text-gray-600">
+                                                            <summary className="cursor-pointer font-medium text-siarsip-terracotta">
+                                                                Lihat keterangan
+                                                            </summary>
+                                                            <p className="mt-1 whitespace-pre-line">
+                                                                {upload.description}
+                                                            </p>
+                                                        </details>
+                                                    )}
                                                 </td>
                                                 <td className="px-6 py-4 whitespace-nowrap">
-                                                    <div className="text-sm text-gray-800">T.A. {upload.year}</div>
-                                                    <div className="text-xs text-gray-500 capitalize">{upload.type === 'masuk' ? 'Surat Masuk' : 'Surat Keluar'}</div>
+                                                    <div className="text-sm font-medium text-gray-800">T.A. {upload.year}</div>
+                                                    <div className="mt-1 text-xs text-gray-600">
+                                                        {upload.type === 'masuk' ? 'Surat Masuk' : 'Surat Keluar'}
+                                                    </div>
                                                 </td>
                                                 <td className="px-6 py-4 whitespace-nowrap">
                                                     <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full border ${
@@ -229,12 +244,15 @@ export default function Index({ pendingUploads, archiveYears, uploadYears, pendi
                                                     }`}>
                                                         {upload.classification.label}
                                                     </span>
+                                                    <p className="mt-1 max-w-[10rem] whitespace-normal text-xs text-gray-500">
+                                                        {classificationAccessDescriptions[upload.classification.value]}
+                                                    </p>
                                                 </td>
                                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                                                     {upload.uploader_name}
                                                 </td>
                                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                                                    {upload.created_at}
+                                                    <span className="font-medium text-gray-700">{upload.created_at}</span>
                                                 </td>
                                                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                                     <button
@@ -242,14 +260,14 @@ export default function Index({ pendingUploads, archiveYears, uploadYears, pendi
                                                         disabled={isProcessingAction}
                                                         className="text-white bg-green-600 hover:bg-green-700 px-3 py-1.5 rounded-md text-xs mr-2 transition-colors focus:ring-2 focus:ring-offset-1 focus:ring-green-500 disabled:opacity-50"
                                                     >
-                                                        Approve
+                                                        Setujui &amp; upload
                                                     </button>
                                                     <button
                                                         onClick={() => handleReject(upload)}
                                                         disabled={isProcessingAction}
                                                         className="text-white bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-md text-xs transition-colors focus:ring-2 focus:ring-offset-1 focus:ring-red-500 disabled:opacity-50"
                                                     >
-                                                        Reject
+                                                        Tolak
                                                     </button>
                                                 </td>
                                             </tr>
