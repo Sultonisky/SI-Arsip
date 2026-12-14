@@ -125,6 +125,25 @@ class SecurityTest extends TestCase
         $this->assertCount(2, Storage::disk('local')->allFiles('uploads/pending'));
     }
 
+    public function test_uploads_over_50mb_are_rejected_without_storing_the_file(): void
+    {
+        Storage::fake('local');
+
+        $admin = $this->userWithPermissions(['upload-dokumen']);
+
+        $response = $this->actingAs($admin)->post('/upload', [
+            'title' => 'Dokumen terlalu besar',
+            'year' => '2026',
+            'type' => 'masuk',
+            'classification' => 'biasa',
+            'file' => UploadedFile::fake()->create('dokumen_besar.pdf', 51201, 'application/pdf'),
+        ]);
+
+        $response->assertSessionHasErrors('file');
+        $this->assertDatabaseCount('pending_uploads', 0);
+        $this->assertSame([], Storage::disk('local')->allFiles('uploads/pending'));
+    }
+
     public function test_regular_user_cannot_delete_archive_file(): void
     {
         $viewer = User::factory()->create();
