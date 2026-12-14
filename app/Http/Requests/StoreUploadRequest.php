@@ -28,7 +28,7 @@ class StoreUploadRequest extends FormRequest
             'year' => 'required|string|digits:4',
             'type' => 'required|in:masuk,keluar',
             'classification' => 'required|in:biasa,terbatas,rahasia',
-            'file' => ['required', 'file', 'mimes:pdf,docx,doc,xlsx,xls,pptx,ppt', 'max:51200'], // 50MB
+            'file' => ['required', 'file', 'mimes:pdf,docx,doc,xlsx,xls,pptx,ppt,jpg,jpeg,png', 'max:51200'], // 50MB
         ];
     }
 
@@ -40,8 +40,8 @@ class StoreUploadRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'file.mimes' => 'Format berkas harus berupa dokumen resmi (PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX).',
-            'file.max' => 'Ukuran berkas tidak boleh melebihi 50MB.',
+            'file.mimes' => 'Format berkas harus berupa PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, JPG, JPEG, atau PNG.',
+            'file.max' => 'Ukuran berkas tidak boleh melebihi 50 MB. Kompres file terlebih dahulu sebelum mengunggah.',
         ];
     }
 }
