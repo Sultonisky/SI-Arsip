@@ -1,5 +1,4 @@
 import { Head } from '@inertiajs/react';
-import DeleteUserForm from './Partials/DeleteUserForm';
 import UpdatePasswordForm from './Partials/UpdatePasswordForm';
 import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm';
 
@@ -30,10 +29,6 @@ export default function Edit({ status }) {
 
                     <div className="bg-white p-6 shadow-sm sm:rounded-xl border border-gray-200 border-t-4 border-t-siarsip-terracotta">
                         <UpdatePasswordForm className="max-w-xl text-gray-700" />
-                    </div>
-
-                    <div className="bg-white p-6 shadow-sm sm:rounded-xl border border-gray-200 border-t-4 border-t-gray-600">
-                        <DeleteUserForm className="max-w-xl text-gray-700" />
                     </div>
                 </div>
             </div>
