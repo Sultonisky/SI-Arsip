@@ -93,7 +93,7 @@ export function getDashboardMenuItems(user, pendingUploadsCount = 0) {
             }
 
             if (permission === 'manageUsers') {
-                return user.canManageUsers;
+                return user.canManageUsers || user.canManageUserStatus;
             }
 
             if (permission === 'viewAuditLogs') {
