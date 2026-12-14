@@ -2,13 +2,20 @@ import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
+import VisibilityOffRoundedIcon from '@mui/icons-material/VisibilityOffRounded';
+import VisibilityRoundedIcon from '@mui/icons-material/VisibilityRounded';
 import { Transition } from '@headlessui/react';
 import { useForm } from '@inertiajs/react';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 
 export default function UpdatePasswordForm({ className = '' }) {
     const passwordInput = useRef();
     const currentPasswordInput = useRef();
+    const [visiblePasswords, setVisiblePasswords] = useState({
+        current_password: false,
+        password: false,
+        password_confirmation: false,
+    });
 
     const {
         data,
@@ -29,7 +36,14 @@ export default function UpdatePasswordForm({ className = '' }) {
 
         put(route('password.update'), {
             preserveScroll: true,
-            onSuccess: () => reset(),
+            onSuccess: () => {
+                reset();
+                setVisiblePasswords({
+                    current_password: false,
+                    password: false,
+                    password_confirmation: false,
+                });
+            },
             onError: (errors) => {
                 if (errors.password) {
                     reset('password', 'password_confirmation');
@@ -40,9 +54,42 @@ export default function UpdatePasswordForm({ className = '' }) {
                     reset('current_password');
                     currentPasswordInput.current.focus();
                 }
+
+                setVisiblePasswords({
+                    current_password: false,
+                    password: false,
+                    password_confirmation: false,
+                });
             },
         });
     };
+
+    const togglePasswordVisibility = (field) => {
+        setVisiblePasswords((currentVisibility) => ({
+            ...currentVisibility,
+            [field]: !currentVisibility[field],
+        }));
+    };
+
+    const passwordFields = [
+        {
+            key: 'current_password',
+            label: 'Current Password',
+            autoComplete: 'current-password',
+            inputRef: currentPasswordInput,
+        },
+        {
+            key: 'password',
+            label: 'New Password',
+            autoComplete: 'new-password',
+            inputRef: passwordInput,
+        },
+        {
+            key: 'password_confirmation',
+            label: 'Confirm Password',
+            autoComplete: 'new-password',
+        },
+    ];
 
     return (
         <section className={className}>
@@ -58,68 +105,36 @@ export default function UpdatePasswordForm({ className = '' }) {
             </header>
 
             <form onSubmit={updatePassword} className="mt-6 space-y-6">
-                <div>
-                    <InputLabel
-                        htmlFor="current_password"
-                        value="Current Password"
-                    />
+                {passwordFields.map(({ key, label, autoComplete, inputRef }) => (
+                    <div key={key}>
+                        <InputLabel htmlFor={key} value={label} />
 
-                    <TextInput
-                        id="current_password"
-                        ref={currentPasswordInput}
-                        value={data.current_password}
-                        onChange={(e) =>
-                            setData('current_password', e.target.value)
-                        }
-                        type="password"
-                        className="mt-1 block w-full"
-                        autoComplete="current-password"
-                    />
+                        <div className="relative mt-1">
+                            <TextInput
+                                id={key}
+                                ref={inputRef}
+                                value={data[key]}
+                                onChange={(event) => setData(key, event.target.value)}
+                                type={visiblePasswords[key] ? 'text' : 'password'}
+                                className="block w-full pr-11"
+                                autoComplete={autoComplete}
+                            />
+                            <button
+                                type="button"
+                                onClick={() => togglePasswordVisibility(key)}
+                                aria-label={visiblePasswords[key] ? 'Hide password' : 'Show password'}
+                                aria-pressed={visiblePasswords[key]}
+                                className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-md text-gray-500 transition-colors hover:text-siarsip-terracotta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-siarsip-terracotta"
+                            >
+                                {visiblePasswords[key]
+                                    ? <VisibilityOffRoundedIcon fontSize="small" aria-hidden="true" />
+                                    : <VisibilityRoundedIcon fontSize="small" aria-hidden="true" />}
+                            </button>
+                        </div>
 
-                    <InputError
-                        message={errors.current_password}
-                        className="mt-2"
-                    />
-                </div>
-
-                <div>
-                    <InputLabel htmlFor="password" value="New Password" />
-
-                    <TextInput
-                        id="password"
-                        ref={passwordInput}
-                        value={data.password}
-                        onChange={(e) => setData('password', e.target.value)}
-                        type="password"
-                        className="mt-1 block w-full"
-                        autoComplete="new-password"
-                    />
-
-                    <InputError message={errors.password} className="mt-2" />
-                </div>
-
-                <div>
-                    <InputLabel
-                        htmlFor="password_confirmation"
-                        value="Confirm Password"
-                    />
-
-                    <TextInput
-                        id="password_confirmation"
-                        value={data.password_confirmation}
-                        onChange={(e) =>
-                            setData('password_confirmation', e.target.value)
-                        }
-                        type="password"
-                        className="mt-1 block w-full"
-                        autoComplete="new-password"
-                    />
-
-                    <InputError
-                        message={errors.password_confirmation}
-                        className="mt-2"
-                    />
-                </div>
+                        <InputError message={errors[key]} className="mt-2" />
+                    </div>
+                ))}
 
                 <div className="flex items-center gap-4">
                     <PrimaryButton disabled={processing}>Save</PrimaryButton>
