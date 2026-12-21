@@ -8,6 +8,8 @@ use App\Models\User;
 use App\Services\GoogleDriveService;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission;
@@ -199,6 +201,7 @@ class UploadControllerTest extends TestCase
             'year' => '2026',
             'title' => 'Sample Archive Year',
             'gdrive_folder_id' => 'sample-year-folder-id',
+            'is_active' => true,
         ]);
         $upload = $this->createPendingUpload($uploader, [
             'stored_filename' => 'sample-report.pdf',
@@ -232,7 +235,105 @@ class UploadControllerTest extends TestCase
             'gdrive_file_id' => 'sample-drive-file-id',
             'approved_by' => $admin->id,
         ]);
-        Storage::disk('local')->assertMissing('uploads/pending/sample-report.pdf');
+        Storage::disk('local')->assertExists('uploads/pending/sample-report.pdf');
+    }
+
+    public function test_upload_form_only_offers_active_archive_years(): void
+    {
+        $user = User::factory()->create();
+        $user->givePermissionTo(Permission::firstOrCreate(['name' => 'upload-dokumen', 'guard_name' => 'web']));
+
+        ArchiveYear::query()->create([
+            'year' => '2025',
+            'title' => 'Active Archive Year',
+            'gdrive_folder_id' => 'active-year-folder',
+            'is_active' => true,
+        ]);
+        ArchiveYear::query()->create([
+            'year' => '2024',
+            'title' => 'Inactive Archive Year',
+            'gdrive_folder_id' => 'inactive-year-folder',
+            'is_active' => false,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('upload.create'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Dashboard/Upload/Create')
+                ->has('archiveYears', 1)
+                ->where('archiveYears.0.year', fn ($year): bool => (string) $year === '2025'));
+    }
+
+    public function test_upload_submission_rejects_an_inactive_archive_year(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+        $user->givePermissionTo(Permission::firstOrCreate(['name' => 'upload-dokumen', 'guard_name' => 'web']));
+
+        ArchiveYear::query()->create([
+            'year' => '2024',
+            'title' => 'Inactive Archive Year',
+            'gdrive_folder_id' => 'inactive-year-folder',
+            'is_active' => false,
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('upload.store'), [
+                'title' => 'Sample report',
+                'year' => '2024',
+                'type' => 'masuk',
+                'classification' => 'biasa',
+                'file' => UploadedFile::fake()->create('sample-report.pdf', 20, 'application/pdf'),
+            ])
+            ->assertSessionHasErrors(['year' => 'Tahun anggaran tidak tersedia atau sedang nonaktif.']);
+
+        $this->assertDatabaseCount('pending_uploads', 0);
+        $this->assertSame([], Storage::disk('local')->allFiles('uploads/pending'));
+    }
+
+    public function test_approval_does_not_upload_to_an_inactive_archive_year(): void
+    {
+        Storage::fake('local');
+        $admin = User::factory()->create();
+        $admin->givePermissionTo(Permission::firstOrCreate(['name' => 'approve_archive', 'guard_name' => 'web']));
+        ArchiveYear::query()->create([
+            'year' => '2026',
+            'title' => 'Inactive Archive Year',
+            'gdrive_folder_id' => 'inactive-year-folder',
+            'is_active' => false,
+        ]);
+        $upload = $this->createPendingUpload(User::factory()->create());
+        Storage::disk('local')->put('uploads/pending/sample-report.pdf', '%PDF-1.4 sample');
+
+        $driveService = $this->mock(GoogleDriveService::class);
+        $driveService->shouldNotReceive('getOrCreateFolderPath');
+        $driveService->shouldNotReceive('uploadFileToDrive');
+
+        $this->actingAs($admin)
+            ->from(route('upload.index'))
+            ->post(route('upload.approve', $upload))
+            ->assertRedirect(route('upload.index'))
+            ->assertInertiaFlash('toast.message', 'Tahun anggaran tujuan sedang nonaktif. Aktifkan tahun tersebut sebelum menyetujui pengajuan.');
+
+        $this->assertDatabaseHas('pending_uploads', [
+            'id' => $upload->id,
+            'status' => 'pending',
+            'gdrive_file_id' => null,
+        ]);
+        Storage::disk('local')->assertExists('uploads/pending/sample-report.pdf');
+    }
+
+    public function test_retained_upload_files_are_not_served_from_the_private_storage_route(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('uploads/pending/retained-report.pdf', '%PDF-1.4 sample');
+
+        $this->actingAs(User::factory()->create())
+            ->get('/storage/uploads/pending/retained-report.pdf')
+            ->assertNotFound();
+
+        Storage::disk('local')->assertExists('uploads/pending/retained-report.pdf');
+        $this->assertFalse(Route::has('storage.local'));
     }
 
     public function test_rejection_records_the_reviewing_user(): void
@@ -253,7 +354,7 @@ class UploadControllerTest extends TestCase
             'status' => 'rejected',
             'rejected_by' => $admin->id,
         ]);
-        Storage::disk('local')->assertMissing('uploads/pending/sample-report.pdf');
+        Storage::disk('local')->assertExists('uploads/pending/sample-report.pdf');
     }
 
     public function test_review_actions_are_limited_to_pending_uploads(): void
@@ -297,6 +398,7 @@ class UploadControllerTest extends TestCase
             'year' => '2026',
             'title' => 'Sample Archive Year',
             'gdrive_folder_id' => 'sample-year-folder-id',
+            'is_active' => true,
         ]);
         $upload = $this->createPendingUpload($uploader, [
             'stored_filename' => 'sample-report.pdf',

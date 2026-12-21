@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\ArchiveFileStatus;
 use App\Models\ArchiveYear;
 use App\Models\User;
 use App\Services\GoogleDriveService;
@@ -130,7 +131,7 @@ class ArchiveFileControllerTest extends TestCase
             ->with('classification-folder')
             ->andReturn($files);
 
-        Cache::forget("gdrive_files_{$archiveYear->id}_Surat Masuk_biasa");
+        Cache::forget("gdrive_files_v2_{$archiveYear->id}_Surat Masuk_biasa");
 
         $this->actingAs($user)
             ->get(route('arsip.show', [
@@ -149,5 +150,180 @@ class ArchiveFileControllerTest extends TestCase
                 ->where('pagination.current_page', 2)
                 ->where('filters.search', 'Memo')
                 ->where('filters.file_type', 'pdf'));
+    }
+
+    public function test_inactive_archive_files_are_hidden_from_regular_users_but_visible_to_managers(): void
+    {
+        $managerPermission = Permission::firstOrCreate([
+            'name' => 'manage_archive_status',
+            'guard_name' => 'web',
+        ]);
+        $regularUser = User::factory()->create();
+        $manager = User::factory()->create();
+        $manager->givePermissionTo($managerPermission);
+        $archiveYear = ArchiveYear::query()->create([
+            'year' => 2026,
+            'title' => 'Arsip 2026',
+            'gdrive_folder_id' => 'test-folder-2026',
+            'is_active' => true,
+        ]);
+        ArchiveFileStatus::query()->create([
+            'google_drive_file_id' => 'inactive-file-id',
+            'is_active' => false,
+        ]);
+
+        $driveService = $this->mock(GoogleDriveService::class);
+        $driveService->shouldReceive('hasCredentials')->twice()->andReturn(true);
+        $driveService->shouldReceive('getSubfolderIdByName')
+            ->twice()
+            ->andReturn('type-folder', 'classification-folder');
+        $driveService->shouldReceive('getFilesInFolder')
+            ->once()
+            ->with('classification-folder')
+            ->andReturn([
+                [
+                    'id' => 'active-file-id',
+                    'name' => 'Active.pdf',
+                    'mimeType' => 'application/pdf',
+                    'size' => '1024',
+                    'createdTime' => '2026-10-01T10:00:00.000Z',
+                ],
+                [
+                    'id' => 'inactive-file-id',
+                    'name' => 'Inactive.pdf',
+                    'mimeType' => 'application/pdf',
+                    'size' => '1024',
+                    'createdTime' => '2026-10-01T10:00:00.000Z',
+                ],
+            ]);
+
+        Cache::forget("gdrive_files_v2_{$archiveYear->id}_Surat Masuk_biasa");
+
+        $url = route('arsip.show', [
+            'year' => $archiveYear->year,
+            'type' => 'masuk',
+            'classification' => 'biasa',
+        ]);
+
+        $this->actingAs($regularUser)
+            ->get($url)
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('files', 1)
+                ->where('files.0.id', 'active-file-id')
+                ->where('files.0.is_active', true));
+
+        $this->actingAs($manager)
+            ->get($url)
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('files', 2)
+                ->where('files.1.id', 'inactive-file-id')
+                ->where('files.1.is_active', false));
+    }
+
+    public function test_archive_file_status_can_be_changed_without_removing_the_drive_file(): void
+    {
+        $permission = Permission::firstOrCreate([
+            'name' => 'manage_archive_status',
+            'guard_name' => 'web',
+        ]);
+        $user = User::factory()->create();
+        $user->givePermissionTo($permission);
+        $archiveYear = ArchiveYear::query()->create([
+            'year' => 2026,
+            'title' => 'Arsip 2026',
+            'gdrive_folder_id' => 'test-folder-2026',
+            'is_active' => true,
+        ]);
+
+        $metadata = new DriveFile;
+        $metadata->setId('drive-file-id');
+        $metadata->setParents(['classification-folder']);
+
+        $driveService = $this->mock(GoogleDriveService::class);
+        $driveService->shouldReceive('getSubfolderIdByName')
+            ->times(4)
+            ->andReturn(
+                'type-folder',
+                'classification-folder',
+                'type-folder',
+                'classification-folder'
+            );
+        $driveService->shouldReceive('getFileMetadata')
+            ->twice()
+            ->with('drive-file-id')
+            ->andReturn($metadata, $metadata);
+        $driveService->shouldReceive('getFolderName')
+            ->twice()
+            ->with('classification-folder')
+            ->andReturn('Biasa');
+
+        $this->actingAs($user)
+            ->put(route('arsip.file.status', 'drive-file-id'), [
+                'is_active' => false,
+                'year' => (string) $archiveYear->year,
+                'type' => 'masuk',
+                'classification' => 'biasa',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('archive_file_statuses', [
+            'google_drive_file_id' => 'drive-file-id',
+            'is_active' => false,
+        ]);
+
+        $this->actingAs($user)
+            ->put(route('arsip.file.status', 'drive-file-id'), [
+                'is_active' => true,
+                'year' => (string) $archiveYear->year,
+                'type' => 'masuk',
+                'classification' => 'biasa',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('archive_file_statuses', [
+            'google_drive_file_id' => 'drive-file-id',
+            'is_active' => true,
+        ]);
+    }
+
+    public function test_inactive_archive_file_cannot_be_streamed_by_regular_users(): void
+    {
+        $user = User::factory()->create();
+        $archiveYear = ArchiveYear::query()->create([
+            'year' => 2026,
+            'title' => 'Arsip 2026',
+            'gdrive_folder_id' => 'test-folder-2026',
+            'is_active' => true,
+        ]);
+        ArchiveFileStatus::query()->create([
+            'google_drive_file_id' => 'inactive-file-id',
+            'is_active' => false,
+        ]);
+        $metadata = new DriveFile;
+        $metadata->setParents(['classification-folder']);
+
+        $driveService = $this->mock(GoogleDriveService::class);
+        $driveService->shouldReceive('hasCredentials')->once()->andReturn(true);
+        $driveService->shouldReceive('getSubfolderIdByName')
+            ->twice()
+            ->andReturn('type-folder', 'classification-folder');
+        $driveService->shouldReceive('getFileMetadata')
+            ->once()
+            ->with('inactive-file-id')
+            ->andReturn($metadata);
+        $driveService->shouldReceive('getFolderName')
+            ->once()
+            ->with('classification-folder')
+            ->andReturn('Biasa');
+        $driveService->shouldNotReceive('getFileContent');
+
+        $this->actingAs($user)
+            ->get(route('arsip.file.stream', [
+                'id' => 'inactive-file-id',
+                'year' => $archiveYear->year,
+                'type' => 'masuk',
+                'classification' => 'biasa',
+            ]))
+            ->assertNotFound();
     }
 }

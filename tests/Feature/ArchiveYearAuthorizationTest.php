@@ -59,6 +59,80 @@ class ArchiveYearAuthorizationTest extends TestCase
             'year' => '2027',
             'title' => 'Sample Archive Year',
             'gdrive_folder_id' => 'sample-year-folder-id',
+            'is_active' => true,
+        ]);
+    }
+
+    public function test_archive_year_status_changes_keep_the_archive_year_record(): void
+    {
+        $permission = Permission::firstOrCreate([
+            'name' => 'manage_archive_years',
+            'guard_name' => 'web',
+        ]);
+        $user = User::factory()->create();
+        $user->givePermissionTo($permission);
+        $archiveYear = ArchiveYear::query()->create([
+            'year' => '2027',
+            'title' => 'Sample Archive Year',
+            'gdrive_folder_id' => 'sample-year-folder-id',
+            'is_active' => true,
+        ]);
+        $this->mock(GoogleDriveService::class);
+
+        $this->actingAs($user)
+            ->put(route('arsip.status', $archiveYear), ['is_active' => false])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('archive_years', [
+            'id' => $archiveYear->id,
+            'year' => '2027',
+            'is_active' => false,
+        ]);
+
+        $this->actingAs($user)
+            ->put(route('arsip.status', $archiveYear), ['is_active' => true])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('archive_years', [
+            'id' => $archiveYear->id,
+            'year' => '2027',
+            'is_active' => true,
+        ]);
+    }
+
+    public function test_inactive_archive_year_is_not_visible_to_regular_users(): void
+    {
+        $archiveYear = ArchiveYear::query()->create([
+            'year' => '2027',
+            'title' => 'Sample Archive Year',
+            'gdrive_folder_id' => 'sample-year-folder-id',
+            'is_active' => false,
+        ]);
+        $this->mock(GoogleDriveService::class);
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('arsip.year', $archiveYear->year))
+            ->assertInertia(fn ($page) => $page
+                ->component('Dashboard/Arsip/NotFound'));
+    }
+
+    public function test_user_without_archive_year_permission_cannot_change_archive_year_status(): void
+    {
+        $archiveYear = ArchiveYear::query()->create([
+            'year' => '2027',
+            'title' => 'Sample Archive Year',
+            'gdrive_folder_id' => 'sample-year-folder-id',
+            'is_active' => true,
+        ]);
+        $this->mock(GoogleDriveService::class);
+
+        $this->actingAs(User::factory()->create())
+            ->put(route('arsip.status', $archiveYear), ['is_active' => false])
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('archive_years', [
+            'id' => $archiveYear->id,
+            'is_active' => true,
         ]);
     }
 

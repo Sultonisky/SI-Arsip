@@ -12,6 +12,42 @@ class RolesAndPermissionsMigrationTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_delete_archive_permission_is_renamed_and_keeps_its_assignments(): void
+    {
+        Permission::query()->where('name', 'manage_archive_status')->delete();
+
+        $permission = Permission::firstOrCreate([
+            'name' => 'delete_archive',
+            'guard_name' => 'web',
+        ]);
+        $user = User::factory()->create();
+        $user->givePermissionTo($permission);
+        $role = Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
+        $role->givePermissionTo($permission);
+
+        $migration = require database_path('migrations/2026_12_21_093337_rename_delete_archive_permission_to_manage_archive_status.php');
+        $migration->up();
+
+        $this->assertDatabaseMissing('permissions', [
+            'name' => 'delete_archive',
+            'guard_name' => 'web',
+        ]);
+        $this->assertDatabaseHas('permissions', [
+            'id' => $permission->id,
+            'name' => 'manage_archive_status',
+            'guard_name' => 'web',
+        ]);
+        $this->assertDatabaseHas('model_has_permissions', [
+            'permission_id' => $permission->id,
+            'model_id' => $user->id,
+        ]);
+        $this->assertDatabaseHas('role_has_permissions', [
+            'permission_id' => $permission->id,
+            'role_id' => $role->id,
+        ]);
+        $this->assertTrue($user->fresh()->hasPermissionTo('manage_archive_status'));
+    }
+
     public function test_unused_permission_records_and_grants_are_removed(): void
     {
         $permission = Permission::create([

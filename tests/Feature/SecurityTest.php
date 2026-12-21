@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\ArchiveYear;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -34,6 +35,13 @@ class SecurityTest extends TestCase
         foreach (['Super Admin', 'Admin', 'User'] as $roleName) {
             Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web']);
         }
+
+        ArchiveYear::query()->create([
+            'year' => '2026',
+            'title' => 'Arsip 2026',
+            'gdrive_folder_id' => 'test-folder-2026',
+            'is_active' => true,
+        ]);
     }
 
     public function test_unrestricted_file_upload_is_blocked_for_malicious_extensions(): void
@@ -145,18 +153,19 @@ class SecurityTest extends TestCase
         $this->assertSame([], Storage::disk('local')->allFiles('uploads/pending'));
     }
 
-    public function test_regular_user_cannot_delete_archive_file(): void
+    public function test_regular_user_cannot_change_archive_file_status(): void
     {
         $viewer = User::factory()->create();
         $viewer->assignRole('User');
 
-        $response = $this->actingAs($viewer)->delete('/arsip/file/gdrive-file-id-123', [
+        $response = $this->actingAs($viewer)->put('/arsip/file/gdrive-file-id-123/status', [
+            'is_active' => false,
             'year' => '2026',
             'type' => 'masuk',
             'classification' => 'biasa',
         ]);
 
-        $response->assertStatus(403);
+        $response->assertForbidden();
     }
 
     public function test_regular_user_cannot_rename_archive_file(): void
