@@ -4,6 +4,7 @@ use App\Http\Controllers\ArchiveFileController;
 use App\Http\Controllers\ArchiveYearController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\GoogleDriveOAuthController;
 use App\Http\Controllers\GuideController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UploadController;
@@ -19,6 +20,10 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
     ->name('dashboard');
 
 Route::middleware('auth')->group(function () {
+    Route::get('/google/drive/redirect', [GoogleDriveOAuthController::class, 'redirect'])
+        ->name('google-drive.redirect');
+    Route::get('/google/drive/callback', [GoogleDriveOAuthController::class, 'callback'])
+        ->name('google-drive.callback');
     Route::get('/panduan', [GuideController::class, 'index'])->name('guide');
     Route::get('/panduan/download', [GuideController::class, 'download'])->name('guide.download');
     Route::get('/audit-logs/export', [AuditLogController::class, 'export'])
