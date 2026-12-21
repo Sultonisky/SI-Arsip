@@ -26,7 +26,6 @@ class StoreArchiveYearRequest extends FormRequest
             'year' => ['required', 'string', 'digits:4', 'unique:archive_years,year'],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:1000'],
-            'gdrive_folder_id' => ['required', 'string', 'max:255'],
         ];
     }
 
@@ -38,7 +37,6 @@ class StoreArchiveYearRequest extends FormRequest
         return [
             'year.unique' => 'Tahun anggaran sudah ada.',
             'year.digits' => 'Tahun anggaran harus 4 digit.',
-            'gdrive_folder_id.required' => 'ID Folder Google Drive wajib diisi.',
         ];
     }
 }
