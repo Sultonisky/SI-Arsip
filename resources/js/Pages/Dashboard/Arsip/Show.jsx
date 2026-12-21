@@ -16,6 +16,8 @@ export default function Show({
     errorMessage,
     classification,
     userCanUpload,
+    userCanManageArchiveFiles,
+    userCanEditArchiveFiles,
 }) {
     const pageErrors = usePage().props.errors ?? {};
     const [searchQuery, setSearchQuery] = useState(filters.search ?? '');
@@ -36,7 +38,12 @@ export default function Show({
             return file.webViewLink;
         }
         // Proxy through our Laravel backend
-        return route('arsip.file.stream', { id: file.id }) + '#toolbar=1&view=FitH';
+        return route('arsip.file.stream', {
+            id: file.id,
+            year: String(archiveYear.year),
+            type,
+            classification: classification.value,
+        }) + '#toolbar=1&view=FitH';
     };
 
     const handleSearch = (event) => {
@@ -48,7 +55,7 @@ export default function Show({
 
         router.get(
             route('arsip.show', {
-                year: archiveYear.year,
+                year: String(archiveYear.year),
                 type,
                 classification: classification.value,
             }),
@@ -77,7 +84,7 @@ export default function Show({
         setIsProcessing(true);
         router.put(route('arsip.file.update', { id: fileId }), {
             name: editingFileName,
-            year: archiveYear.year,
+            year: String(archiveYear.year),
             type: type,
             classification: classification?.value || 'biasa'
         }, {
@@ -90,19 +97,17 @@ export default function Show({
         });
     };
 
-    const deleteFile = (file) => {
-        if (confirm(`Apakah Anda yakin ingin menghapus arsip "${file.name}"? Tindakan ini tidak dapat dibatalkan.`)) {
-            setIsProcessing(true);
-            router.delete(route('arsip.file.destroy', { id: file.id }), {
-                data: {
-                    year: archiveYear.year,
-                    type: type,
-                    classification: classification?.value || 'biasa'
-                },
-                onSuccess: () => setIsProcessing(false),
-                onError: () => setIsProcessing(false)
-            });
-        }
+    const updateFileStatus = (file) => {
+        setIsProcessing(true);
+        router.put(route('arsip.file.status', { id: file.id }), {
+            is_active: !file.is_active,
+            year: String(archiveYear.year),
+            type,
+            classification: classification.value,
+        }, {
+            preserveScroll: true,
+            onFinish: () => setIsProcessing(false),
+        });
     };
 
     // Format bytes
@@ -246,7 +251,12 @@ export default function Show({
                                 <tbody className="bg-white divide-y divide-gray-200">
                                     {files.length > 0 ? (
                                         files.map((file) => (
-                                            <tr key={file.id} className="hover:bg-gray-50 transition-colors">
+                                            <tr
+                                                key={file.id}
+                                                className={`transition-colors hover:bg-gray-50 ${
+                                                    file.is_active ? '' : 'bg-gray-50'
+                                                }`}
+                                            >
                                                 <td className="px-6 py-4 whitespace-nowrap">
                                                     <div className="flex items-center">
                                                         <svg className="flex-shrink-0 h-5 w-5 text-siarsip-terracotta" fill="currentColor" viewBox="0 0 20 20">
@@ -263,7 +273,14 @@ export default function Show({
                                                                     autoFocus
                                                                 />
                                                             ) : (
-                                                                <div className="text-sm font-medium text-gray-900">{file.name}</div>
+                                                                <>
+                                                                    <div className="text-sm font-medium text-gray-900">{file.name}</div>
+                                                                    {!file.is_active && (
+                                                                        <span className="mt-1 inline-flex rounded-full bg-gray-200 px-2 py-0.5 text-xs font-medium text-gray-700">
+                                                                            Nonaktif
+                                                                        </span>
+                                                                    )}
+                                                                </>
                                                             )}
                                                         </div>
                                                     </div>
@@ -308,20 +325,25 @@ export default function Show({
                                                                 >
                                                                     Pratinjau
                                                                 </button>
-                                                                <button 
-                                                                    onClick={() => startEditing(file)}
-                                                                    disabled={isProcessing}
-                                                                    className="inline-flex items-center px-3 py-1.5 border border-gray-300 text-xs font-medium rounded shadow-sm text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 transition-colors"
-                                                                >
-                                                                    Ubah Nama
-                                                                </button>
-                                                                <button 
-                                                                    onClick={() => deleteFile(file)}
-                                                                    disabled={isProcessing}
-                                                                    className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded shadow-sm text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 transition-colors"
-                                                                >
-                                                                    Hapus
-                                                                </button>
+                                                                {userCanEditArchiveFiles && (
+                                                                                            <button
+                                                                        onClick={() => startEditing(file)}
+                                                                        disabled={isProcessing}
+                                                                        className="inline-flex items-center px-3 py-1.5 border border-gray-300 text-xs font-medium rounded shadow-sm text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 transition-colors"
+                                                                    >
+                                                                        Ubah Nama
+                                                                    </button>
+                                                                )}
+                                                                {userCanManageArchiveFiles && (
+                                                                    <button
+                                                                        onClick={() => updateFileStatus(file)}
+                                                                        disabled={isProcessing}
+                                                                        className="inline-flex items-center px-3 py-1.5 border border-gray-300 text-xs font-medium rounded shadow-sm text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 transition-colors"
+                                                                        aria-label={`${file.is_active ? 'Nonaktifkan' : 'Aktifkan'} arsip ${file.name}`}
+                                                                    >
+                                                                        {file.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+                                                                    </button>
+                                                                )}
                                                             </>
                                                         )}
                                                     </div>

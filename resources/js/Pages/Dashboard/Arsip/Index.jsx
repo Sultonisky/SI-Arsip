@@ -6,7 +6,6 @@ import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
-import DangerButton from '@/Components/DangerButton';
 
 export default function Index({ archiveYears, canManageArsip, googleDriveConnected }) {
     const { auth } = usePage().props;
@@ -50,10 +49,12 @@ export default function Index({ archiveYears, canManageArsip, googleDriveConnect
         });
     };
 
-    const deleteYear = (id, yearName) => {
-        if (confirm(`Apakah Anda yakin ingin menghapus direktori tahun anggaran ${yearName}? Tindakan ini tidak dapat dibatalkan.`)) {
-            router.delete(route('arsip.destroy', { id: id }));
-        }
+    const updateYearStatus = (year) => {
+        router.put(route('arsip.status', year.id), {
+            is_active: !year.is_active,
+        }, {
+            preserveScroll: true,
+        });
     };
 
     return (
@@ -120,6 +121,11 @@ export default function Index({ archiveYears, canManageArsip, googleDriveConnect
                                             <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
                                                 Tahun Anggaran
                                             </span>
+                                            {!year.is_active && (
+                                                <span className="rounded-full bg-gray-100 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-gray-600">
+                                                    Nonaktif
+                                                </span>
+                                            )}
                                         </div>
                                         <span className="mt-4 text-4xl font-bold tracking-tight text-slate-900">
                                             {year.year}
@@ -161,14 +167,12 @@ export default function Index({ archiveYears, canManageArsip, googleDriveConnect
                                         </button>
                                         <button
                                             type="button"
-                                            onClick={() => deleteYear(year.id, year.year)}
-                                            className="rounded-md p-2 text-gray-500 transition hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-600"
-                                            aria-label={`Hapus tahun anggaran ${year.year}`}
-                                            title="Hapus tahun anggaran"
+                                            onClick={() => updateYearStatus(year)}
+                                            className="rounded-md px-2 py-1.5 text-xs font-semibold text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-siarsip-terracotta"
+                                            aria-label={`${year.is_active ? 'Nonaktifkan' : 'Aktifkan'} tahun anggaran ${year.year}`}
+                                            title={`${year.is_active ? 'Nonaktifkan' : 'Aktifkan'} tahun anggaran`}
                                         >
-                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                            </svg>
+                                            {year.is_active ? 'Nonaktifkan' : 'Aktifkan'}
                                         </button>
                                     </div>
                                 )}
