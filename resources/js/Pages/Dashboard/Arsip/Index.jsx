@@ -8,7 +8,7 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import DangerButton from '@/Components/DangerButton';
 
-export default function Index({ archiveYears, canManageArsip }) {
+export default function Index({ archiveYears, canManageArsip, googleDriveConnected }) {
     const { auth } = usePage().props;
     const canUpload = auth.user.canUpload;
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -19,7 +19,6 @@ export default function Index({ archiveYears, canManageArsip }) {
         year: '',
         title: '',
         description: '',
-        gdrive_folder_id: '',
     });
 
     const openCreateModal = () => {
@@ -33,7 +32,6 @@ export default function Index({ archiveYears, canManageArsip }) {
             year: year.year,
             title: year.title,
             description: year.description || '',
-            gdrive_folder_id: year.gdrive_folder_id || '',
         });
         setIsEditModalOpen(true);
     };
@@ -74,6 +72,14 @@ export default function Index({ archiveYears, canManageArsip }) {
                             </p>
                         </div>
                         <div className="flex flex-wrap gap-3">
+                            {canManageArsip && (
+                                <a
+                                    href={route('google-drive.redirect')}
+                                    className="inline-flex shrink-0 items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:border-siarsip-terracotta hover:text-siarsip-terracotta focus:outline-none focus:ring-2 focus:ring-siarsip-terracotta focus:ring-offset-2"
+                                >
+                                    {googleDriveConnected ? 'Hubungkan ulang Google Drive' : 'Hubungkan Google Drive'}
+                                </a>
+                            )}
                             {canUpload && archiveYears.length > 0 && (
                                 <Link
                                     href={route('upload.create')}
@@ -245,21 +251,8 @@ export default function Index({ archiveYears, canManageArsip }) {
                         <InputError message={errors.description} className="mt-2" />
                     </div>
 
-                    <div className="mb-6">
-                        <InputLabel htmlFor="gdrive_folder_id" value="Tautan (Link) atau ID Folder Google Drive" />
-                        <TextInput
-                            id="gdrive_folder_id"
-                            type="text"
-                            name="gdrive_folder_id"
-                            value={data.gdrive_folder_id}
-                            className="mt-1 block w-full"
-                            placeholder="Contoh: https://drive.google.com/drive/folders/1vX9dabcde...xyz"
-                            onChange={(e) => setData('gdrive_folder_id', e.target.value)}
-                        />
-                        <p className="mt-1 text-xs text-gray-500">
-                            Anda bisa langsung *copy-paste* link URL folder Google Drive atau memasukkan ID foldernya saja. Sistem akan otomatis mendeteksinya.
-                        </p>
-                        <InputError message={errors.gdrive_folder_id} className="mt-2" />
+                    <div className="mb-6 rounded-md bg-gray-50 p-3 text-sm text-gray-600">
+                        Folder tahun anggaran akan dibuat otomatis di dalam folder induk Google Drive yang dikonfigurasi.
                     </div>
 
                     <div className="flex items-center justify-end">
@@ -320,21 +313,8 @@ export default function Index({ archiveYears, canManageArsip }) {
                         <InputError message={errors.description} className="mt-2" />
                     </div>
 
-                    <div className="mb-6">
-                        <InputLabel htmlFor="edit_gdrive_folder_id" value="Tautan (Link) atau ID Folder Google Drive" />
-                        <TextInput
-                            id="edit_gdrive_folder_id"
-                            type="text"
-                            name="gdrive_folder_id"
-                            value={data.gdrive_folder_id}
-                            className="mt-1 block w-full"
-                            placeholder="Contoh: https://drive.google.com/drive/folders/1vX9dabcde...xyz"
-                            onChange={(e) => setData('gdrive_folder_id', e.target.value)}
-                        />
-                        <p className="mt-1 text-xs text-gray-500">
-                            Anda bisa langsung *copy-paste* link URL folder Google Drive atau memasukkan ID foldernya saja. Sistem akan otomatis mendeteksinya.
-                        </p>
-                        <InputError message={errors.gdrive_folder_id} className="mt-2" />
+                    <div className="mb-6 rounded-md bg-gray-50 p-3 text-sm text-gray-600">
+                        Folder tahun di Google Drive akan ikut diperbarui saat tahun anggaran diubah.
                     </div>
 
                     <div className="flex items-center justify-end">
