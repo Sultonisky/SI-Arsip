@@ -122,6 +122,7 @@ class GoogleDriveService
         foreach (['Surat Masuk', 'Surat Keluar'] as $typeLabel) {
             foreach (['biasa', 'terbatas', 'rahasia'] as $classification) {
                 Cache::forget("gdrive_files_{$archiveYear->id}_{$typeLabel}_{$classification}");
+                Cache::forget("gdrive_files_v2_{$archiveYear->id}_{$typeLabel}_{$classification}");
             }
         }
 
@@ -131,11 +132,11 @@ class GoogleDriveService
     /**
      * Get files from a specific folder with caching.
      *
-     * @return array<int, DriveFile>
+     * @return array<int, array{id: ?string, name: ?string, mimeType: ?string, size: ?string, createdTime: ?string, modifiedTime: ?string, webViewLink: ?string, webContentLink: ?string}>
      */
     public function getFilesInFolder(string $folderId): array
     {
-        $cacheKey = "drive_files_{$folderId}";
+        $cacheKey = "drive_files_v2_{$folderId}";
 
         return Cache::remember($cacheKey, now()->addMinutes(30), function () use ($folderId) {
             $this->authorize();
@@ -156,7 +157,16 @@ class GoogleDriveService
                 ]);
 
                 foreach ($response->getFiles() ?? [] as $file) {
-                    $files[] = $file;
+                    $files[] = [
+                        'id' => $file->getId(),
+                        'name' => $file->getName(),
+                        'mimeType' => $file->getMimeType(),
+                        'size' => $file->getSize(),
+                        'createdTime' => $file->getCreatedTime(),
+                        'modifiedTime' => $file->getModifiedTime(),
+                        'webViewLink' => $file->getWebViewLink(),
+                        'webContentLink' => $file->getWebContentLink(),
+                    ];
                 }
                 $pageToken = $response->getNextPageToken();
             } while ($pageToken != null);
@@ -191,25 +201,31 @@ class GoogleDriveService
     public function getSubfolderIdByName(string $parentFolderId, string $folderName): ?string
     {
         $cacheKey = $this->subfolderCacheKey($parentFolderId, $folderName);
+        $cachedFolderId = Cache::get($cacheKey);
 
-        return Cache::remember($cacheKey, now()->addMinutes(60), function () use ($parentFolderId, $folderName) {
-            $this->authorize();
-            $escapedFolderName = str_replace(['\\', "'"], ['\\\\', "\\'"], $folderName);
-            $response = $this->drive->files->listFiles([
-                'q' => "'{$parentFolderId}' in parents and mimeType = 'application/vnd.google-apps.folder' and name = '{$escapedFolderName}' and trashed = false",
-                'spaces' => 'drive',
-                'supportsAllDrives' => true,
-                'includeItemsFromAllDrives' => true,
-                'fields' => 'files(id, name)',
-                'pageSize' => 1,
-            ]);
+        if (is_string($cachedFolderId) && $cachedFolderId !== '') {
+            return $cachedFolderId;
+        }
 
-            if (count($response->files) > 0) {
-                return $response->files[0]->getId();
-            }
+        $this->authorize();
+        $escapedFolderName = str_replace(['\\', "'"], ['\\\\', "\\'"], $folderName);
+        $response = $this->drive->files->listFiles([
+            'q' => "'{$parentFolderId}' in parents and mimeType = 'application/vnd.google-apps.folder' and name = '{$escapedFolderName}' and trashed = false",
+            'spaces' => 'drive',
+            'supportsAllDrives' => true,
+            'includeItemsFromAllDrives' => true,
+            'fields' => 'files(id, name)',
+            'pageSize' => 1,
+        ]);
 
-            return null;
-        });
+        if (count($response->files) > 0) {
+            $folderId = $response->files[0]->getId();
+            Cache::put($cacheKey, $folderId, now()->addMinutes(60));
+
+            return $folderId;
+        }
+
+        return null;
     }
 
     /**
@@ -218,6 +234,7 @@ class GoogleDriveService
     public function clearFolderCache(string $folderId): void
     {
         Cache::forget("drive_files_{$folderId}");
+        Cache::forget("drive_files_v2_{$folderId}");
     }
 
     /**
