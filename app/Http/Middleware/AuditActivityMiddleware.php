@@ -22,7 +22,8 @@ class AuditActivityMiddleware
     public function __construct(private AuditRequestMetadata $requestMetadata) {}
 
     private const AUDITED_ACTIONS = [
-        'arsip.file.destroy',
+        'arsip.status',
+        'arsip.file.status',
         'arsip.file.stream',
         'arsip.file.update',
         'audit-logs.export',
