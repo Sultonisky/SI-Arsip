@@ -450,7 +450,7 @@ export default function Index({
                         Tolak pengajuan?
                     </h2>
                     <p className="mb-5 text-sm leading-6 text-gray-600">
-                        Pengajuan ini akan ditolak dan berkas sementara di server akan dihapus.
+                        Pengajuan ini akan ditolak, tetapi berkasnya tetap tersimpan.
                         Catatan pengajuan tetap tersimpan di riwayat dengan status Ditolak.
                     </p>
 
