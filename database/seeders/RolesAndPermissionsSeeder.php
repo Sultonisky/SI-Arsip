@@ -21,7 +21,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'manage_archive_years',
             'create_archive',
             'edit_archive',
-            'delete_archive',
+            'manage_archive_status',
             'approve_archive',
             'view_upload_pending',
             'view_upload_approved',
