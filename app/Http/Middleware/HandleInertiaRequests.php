@@ -38,6 +38,10 @@ class HandleInertiaRequests extends Middleware
         $canManageUsers = $user?->can('manage_users') ?? false;
         $canManageUserStatus = $user?->can('manage_user_status') ?? false;
         $canViewAuditLogs = $user?->can('view_audit_logs') ?? false;
+        $canViewUploadPending = $user?->can('view_upload_pending') ?? false;
+        $canViewUploadStatuses = $canViewUploadPending
+            || ($user?->can('view_upload_approved') ?? false)
+            || ($user?->can('view_upload_rejected') ?? false);
 
         return [
             ...parent::share($request),
@@ -54,9 +58,11 @@ class HandleInertiaRequests extends Middleware
                     'canManageUsers' => $canManageUsers,
                     'canManageUserStatus' => $canManageUserStatus,
                     'canViewAuditLogs' => $canViewAuditLogs,
+                    'canViewUploadPending' => $canViewUploadPending,
+                    'canViewUploadStatuses' => $canViewUploadStatuses,
                 ]) : null,
             ],
-            'pendingUploadsCount' => $canUpload ? PendingUpload::pending()->count() : 0,
+            'pendingUploadsCount' => $canViewUploadPending ? PendingUpload::pending()->count() : 0,
         ];
     }
 }
