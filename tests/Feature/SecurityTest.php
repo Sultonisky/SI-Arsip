@@ -24,6 +24,7 @@ class SecurityTest extends TestCase
             'view-rahasia',
             'view-terbatas',
             'manage_users',
+            'view_upload_pending',
         ];
 
         foreach ($permissions as $perm) {
@@ -91,7 +92,7 @@ class SecurityTest extends TestCase
         ]);
 
         $response->assertSessionHasNoErrors();
-        $response->assertRedirect(route('upload.index'));
+        $response->assertRedirect(route('upload.create'));
     }
 
     public function test_valid_jpeg_and_png_scan_uploads_pass_validation(): void
@@ -111,7 +112,7 @@ class SecurityTest extends TestCase
             ]);
 
             $response->assertSessionHasNoErrors();
-            $response->assertRedirect(route('upload.index'));
+            $response->assertRedirect(route('upload.create'));
         }
 
         $this->assertDatabaseHas('pending_uploads', [

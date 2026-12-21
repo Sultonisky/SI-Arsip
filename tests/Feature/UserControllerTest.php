@@ -370,7 +370,7 @@ class UserControllerTest extends TestCase
             ->get(route('permissions.index', ['user_id' => $target->id]))
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Dashboard/Permissions/Index')
-                ->has('permissions', 17)
+                ->has('permissions', 15)
                 ->where('selectedUser.id', $target->id)
                 ->where('selectedUser.permissions', ['upload-dokumen'])
                 ->where('canAssignManageUsers', true)

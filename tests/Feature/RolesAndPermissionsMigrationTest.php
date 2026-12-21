@@ -12,6 +12,34 @@ class RolesAndPermissionsMigrationTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_unused_permission_records_and_grants_are_removed(): void
+    {
+        $permission = Permission::create([
+            'name' => 'manage_settings',
+            'guard_name' => 'web',
+        ]);
+        $user = User::factory()->create();
+        $user->givePermissionTo($permission);
+        $role = Role::create(['name' => 'Temporary Role', 'guard_name' => 'web']);
+        $role->givePermissionTo($permission);
+
+        $migration = require database_path('migrations/2026_12_21_085850_remove_unused_archive_permissions.php');
+        $migration->up();
+
+        $this->assertDatabaseMissing('permissions', [
+            'name' => 'manage_settings',
+            'guard_name' => 'web',
+        ]);
+        $this->assertDatabaseMissing('model_has_permissions', [
+            'permission_id' => $permission->id,
+            'model_id' => $user->id,
+        ]);
+        $this->assertDatabaseMissing('role_has_permissions', [
+            'permission_id' => $permission->id,
+            'role_id' => $role->id,
+        ]);
+    }
+
     public function test_legacy_roles_and_grants_are_converted_to_canonical_roles_and_direct_permissions(): void
     {
         $uploadPermission = Permission::firstOrCreate([

@@ -133,6 +133,8 @@ class BagdatinRbacTest extends TestCase
                     ->where('email', 'sample.super-admin@example.test')
                     ->where('is_active', true)
                     ->where('canUpload', true)
+                    ->where('canViewUploadPending', true)
+                    ->where('canViewUploadStatuses', true)
                     ->where('canManageUsers', true)
                     ->where('permissions', [])
                     ->where('roles.0', 'Super Admin')
