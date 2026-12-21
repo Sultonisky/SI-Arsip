@@ -14,7 +14,7 @@ const classificationAccessDescriptions = {
     rahasia: 'Khusus pengguna dengan izin Rahasia',
 };
 
-export default function Index({ pendingUploads, archiveYears, uploadYears, pendingCount, filters }) {
+export default function Index({ pendingUploads, uploadYears, pendingCount, filters }) {
     const pageErrors = usePage().props.errors ?? {};
     const [approveModal, setApproveModal] = useState(false);
     const [selectedUpload, setSelectedUpload] = useState(null);
@@ -26,19 +26,10 @@ export default function Index({ pendingUploads, archiveYears, uploadYears, pendi
         filters.classification ?? '',
     );
     
-    const { data, setData, post, processing, errors, reset } = useForm({
-        gdrive_folder_id: '',
-    });
+    const { post, processing, reset } = useForm({});
 
     const openApproveModal = (upload) => {
         setSelectedUpload(upload);
-        // Pre-select the year if it exists in archiveYears
-        const matchingYear = archiveYears.find(y => y.year === upload.year);
-        if (matchingYear) {
-            setData('gdrive_folder_id', matchingYear.gdrive_folder_id);
-        } else {
-            setData('gdrive_folder_id', '');
-        }
         setApproveModal(true);
     };
 
@@ -317,33 +308,9 @@ export default function Index({ pendingUploads, archiveYears, uploadYears, pendi
                     )}
 
                     <form onSubmit={submitApprove}>
-                        <div className="mb-6">
-                            <SelectInput
-                                id="gdrive_folder_id"
-                                name="gdrive_folder_id"
-                                label="Folder Tahun Anggaran di Google Drive"
-                                value={data.gdrive_folder_id}
-                                onChange={(e) => setData('gdrive_folder_id', e.target.value)}
-                                required
-                                options={[
-                                    { value: '', label: 'Pilih Folder Induk...', disabled: true },
-                                    ...archiveYears.map((year) => ({
-                                        value: year.gdrive_folder_id,
-                                        label: `T.A. ${year.year} - ${year.title}`,
-                                    })),
-                                ]}
-                            />
-                            {errors.gdrive_folder_id && (
-                                <p className="mt-2 text-sm text-red-400">{errors.gdrive_folder_id}</p>
-                            )}
-                            <p className="mt-3 text-sm text-gray-600 flex items-start">
-                                <svg className="h-5 w-5 text-blue-400 mr-2 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                                <span>
-                                    Sistem akan secara otomatis membuat dan/atau meletakkan file ke sub-folder: <br/>
-                                    <strong className="text-gray-700">{selectedUpload?.type === 'masuk' ? 'Surat Masuk' : 'Surat Keluar'} &rarr; {selectedUpload?.classification?.label || ''}</strong>
-                                </span>
+                        <div className="mb-6 rounded-md border border-gray-200 bg-gray-50 p-4">
+                            <p className="text-sm text-gray-600">
+                                Berkas akan disimpan otomatis di Google Drive pada folder tahun → jenis arsip → klasifikasi.
                             </p>
                         </div>
 
