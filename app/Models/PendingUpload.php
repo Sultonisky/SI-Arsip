@@ -20,6 +20,7 @@ class PendingUpload extends Model
         'status',
         'uploaded_by',
         'approved_by',
+        'rejected_by',
         'gdrive_file_id',
     ];
 
@@ -36,6 +37,11 @@ class PendingUpload extends Model
     public function approver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function rejector(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'rejected_by');
     }
 
     public function scopePending(Builder $query): Builder
