@@ -277,16 +277,6 @@ class GoogleDriveService
     }
 
     /**
-     * Delete a file from Google Drive (moves to trash or deletes permanently depending on config).
-     */
-    public function deleteFile(string $fileId)
-    {
-        $this->authorize();
-
-        return $this->drive->files->delete($fileId, ['supportsAllDrives' => true]);
-    }
-
-    /**
      * Upload a local file to a specific Google Drive folder.
      *
      * @return string Google Drive file ID
