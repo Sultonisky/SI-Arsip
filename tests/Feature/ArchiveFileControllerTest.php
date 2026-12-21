@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\ArchiveYear;
 use App\Models\User;
 use App\Services\GoogleDriveService;
+use Google\Service\Drive\DriveFile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -14,6 +15,51 @@ use Tests\TestCase;
 class ArchiveFileControllerTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_cached_ordinary_archive_listing_keeps_file_details_on_later_requests(): void
+    {
+        $user = User::factory()->create();
+        $archiveYear = ArchiveYear::query()->create([
+            'year' => 2026,
+            'title' => 'Arsip 2026',
+            'gdrive_folder_id' => 'test-folder-2026',
+            'is_active' => true,
+        ]);
+
+        $driveFile = new DriveFile;
+        $driveFile->setId('sample-drive-file-id');
+        $driveFile->setName('arsip-biasa.png');
+        $driveFile->setMimeType('image/png');
+        $driveFile->setSize('2048');
+        $driveFile->setCreatedTime('2026-12-21T08:00:00.000Z');
+
+        $driveService = $this->mock(GoogleDriveService::class);
+        $driveService->shouldReceive('hasCredentials')->twice()->andReturn(true);
+        $driveService->shouldReceive('getSubfolderIdByName')
+            ->twice()
+            ->andReturn('type-folder', 'classification-folder');
+        $driveService->shouldReceive('getFilesInFolder')
+            ->once()
+            ->with('classification-folder')
+            ->andReturn([$driveFile]);
+
+        Cache::forget("gdrive_files_v2_{$archiveYear->id}_Surat Masuk_biasa");
+
+        $url = route('arsip.show', [
+            'year' => $archiveYear->year,
+            'type' => 'masuk',
+            'classification' => 'biasa',
+        ]);
+
+        $this->actingAs($user)->get($url)->assertInertia(fn (Assert $page) => $page
+            ->has('files', 1)
+            ->where('files.0.name', 'arsip-biasa.png'));
+
+        $this->actingAs($user)->get($url)->assertInertia(fn (Assert $page) => $page
+            ->has('files', 1)
+            ->where('files.0.id', 'sample-drive-file-id')
+            ->where('files.0.name', 'arsip-biasa.png'));
+    }
 
     public function test_regular_user_cannot_view_a_secret_archive_table(): void
     {
