@@ -42,7 +42,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/arsip', [ArchiveYearController::class, 'index'])->name('arsip.index');
     Route::post('/arsip', [ArchiveYearController::class, 'store'])->name('arsip.store');
     Route::put('/arsip/{archiveYear}', [ArchiveYearController::class, 'update'])->name('arsip.update');
-    Route::delete('/arsip/{id}', [ArchiveYearController::class, 'destroy'])->name('arsip.destroy');
+    Route::put('/arsip/{archiveYear}/status', [ArchiveYearController::class, 'updateStatus'])->name('arsip.status');
     Route::get('/arsip/{year}', [ArchiveYearController::class, 'show'])->name('arsip.year');
 
     Route::get('/arsip/{year}/{type}', [ArchiveFileController::class, 'classificationSelection'])
@@ -51,14 +51,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/arsip/{year}/{type}/{classification}', [ArchiveFileController::class, 'index'])
         ->name('arsip.show');
 
-    Route::get('/arsip/file/{id}/stream', [ArchiveFileController::class, 'stream'])
+    Route::get('/arsip/file/{id}/stream/{year}/{type}/{classification}', [ArchiveFileController::class, 'stream'])
         ->name('arsip.file.stream');
 
     Route::put('/arsip/file/{id}', [ArchiveFileController::class, 'update'])
         ->name('arsip.file.update');
 
-    Route::delete('/arsip/file/{id}', [ArchiveFileController::class, 'destroy'])
-        ->name('arsip.file.destroy');
+    Route::put('/arsip/file/{id}/status', [ArchiveFileController::class, 'updateStatus'])
+        ->name('arsip.file.status');
 });
 
 // Upload routes — Admin only
