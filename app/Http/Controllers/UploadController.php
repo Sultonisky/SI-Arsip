@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreUploadRequest;
 use App\Models\ArchiveYear;
 use App\Models\PendingUpload;
+use App\Models\User;
 use App\Services\GoogleDriveService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -17,45 +18,69 @@ use Inertia\Response;
 
 class UploadController extends Controller
 {
+    private const STATUS_VIEW_PERMISSIONS = [
+        'pending' => 'view_upload_pending',
+        'approved' => 'view_upload_approved',
+        'rejected' => 'view_upload_rejected',
+    ];
+
     public function __construct(
         protected GoogleDriveService $driveService
     ) {}
 
     public function index(Request $request): Response
     {
-        abort_unless(
-            $request->user()->can('upload-dokumen')
-                || $request->user()->can('approve_archive')
-                || $request->user()->can('manage-arsip'),
-            403
-        );
+        $viewableStatuses = $this->viewableStatuses($request->user());
+        abort_unless($viewableStatuses !== [], 403);
 
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
             'year' => ['nullable', 'digits:4'],
             'type' => ['nullable', 'in:masuk,keluar'],
             'classification' => ['nullable', 'in:biasa,terbatas,rahasia'],
+            'status' => ['sometimes', 'in:pending,approved,rejected,all'],
             'page' => ['sometimes', 'integer', 'min:1', 'max:1000000'],
         ]);
         $search = trim($filters['search'] ?? '');
         $year = $filters['year'] ?? '';
         $type = $filters['type'] ?? '';
         $classification = $filters['classification'] ?? '';
+        $status = $filters['status']
+            ?? (in_array('pending', $viewableStatuses, true) ? 'pending' : $viewableStatuses[0]);
+        $canViewAllStatuses = count($viewableStatuses) === count(self::STATUS_VIEW_PERMISSIONS);
+
+        abort_unless(
+            $status === 'all'
+                ? $canViewAllStatuses
+                : in_array($status, $viewableStatuses, true),
+            403
+        );
 
         $pendingUploads = PendingUpload::query()
-            ->pending()
+            ->when(
+                $status === 'all',
+                fn (Builder $query) => $query->whereIn('status', $viewableStatuses),
+                fn (Builder $query) => $query->where('status', $status)
+            )
             ->select([
                 'id',
                 'title',
                 'year',
                 'type',
                 'classification',
-                'description',
                 'original_filename',
                 'uploaded_by',
+                'approved_by',
+                'rejected_by',
+                'status',
+                'updated_at',
                 'created_at',
             ])
-            ->with('uploader:id,name')
+            ->with([
+                'uploader:id,name',
+                'approver:id,name',
+                'rejector:id,name',
+            ])
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $query) use ($search): void {
                     $query->whereLike('title', "%{$search}%")
@@ -80,29 +105,56 @@ class UploadController extends Controller
                     'label' => $upload->classification->label(),
                     'color' => $upload->classification->color(),
                 ],
-                'description' => $upload->description,
+                'status' => $upload->status,
                 'original_filename' => $upload->original_filename,
                 'uploader_name' => $upload->uploader->name ?? 'Unknown',
+                'reviewer_name' => match ($upload->status) {
+                    'approved' => $upload->approver?->name,
+                    'rejected' => $upload->rejector?->name,
+                    default => null,
+                },
+                'decision_at' => $upload->status === 'pending'
+                    ? null
+                    : $upload->updated_at->format('d M Y H:i'),
                 'created_at' => $upload->created_at->format('d M Y H:i'),
             ]);
 
         $uploadYears = PendingUpload::query()
-            ->pending()
+            ->whereIn('status', $viewableStatuses)
             ->select('year')
             ->distinct()
             ->orderByDesc('year')
             ->pluck('year');
-        $pendingCount = PendingUpload::pending()->count();
+        $groupedStatusCounts = PendingUpload::query()
+            ->whereIn('status', $viewableStatuses)
+            ->select('status')
+            ->selectRaw('COUNT(*) as total_count')
+            ->groupBy('status')
+            ->pluck('total_count', 'status');
+        $statusCounts = collect($viewableStatuses)
+            ->mapWithKeys(fn (string $viewableStatus): array => [
+                $viewableStatus => (int) ($groupedStatusCounts->get($viewableStatus) ?? 0),
+            ])
+            ->all();
+        $statusCounts['all'] = (int) $groupedStatusCounts->sum();
+        $pendingCount = (int) ($statusCounts['pending'] ?? 0);
 
         return Inertia::render('Dashboard/Upload/Index', [
             'pendingUploads' => $pendingUploads,
             'uploadYears' => $uploadYears,
             'pendingCount' => $pendingCount,
+            'availableStatuses' => $viewableStatuses,
+            'statusCounts' => $statusCounts,
+            'canReview' => $request->user()->can('approve_archive')
+                || $request->user()->can('manage-arsip'),
+            'canUpload' => $request->user()->can('create_archive')
+                || $request->user()->can('upload-dokumen'),
             'filters' => [
                 'search' => $search,
                 'year' => $year,
                 'type' => $type,
                 'classification' => $classification,
+                'status' => $status,
             ],
         ]);
     }
@@ -148,7 +200,9 @@ class UploadController extends Controller
             'severity' => 'success',
         ]);
 
-        return redirect()->route('upload.index');
+        return redirect()->route(
+            $request->user()->can('view_upload_pending') ? 'upload.index' : 'upload.create'
+        );
     }
 
     public function approve(Request $request, PendingUpload $upload): RedirectResponse
@@ -157,6 +211,7 @@ class UploadController extends Controller
             $request->user()->can('approve_archive') || $request->user()->can('manage-arsip'),
             403
         );
+        abort_unless($upload->status === 'pending', 403);
 
         try {
             $archiveYear = ArchiveYear::query()->where('year', $upload->year)->firstOrFail();
@@ -227,9 +282,11 @@ class UploadController extends Controller
             $request->user()->can('approve_archive') || $request->user()->can('manage-arsip'),
             403
         );
+        abort_unless($upload->status === 'pending', 403);
 
         $upload->update([
             'status' => 'rejected',
+            'rejected_by' => $request->user()->id,
         ]);
 
         Storage::disk('local')->delete('uploads/pending/'.$upload->stored_filename);
@@ -238,5 +295,16 @@ class UploadController extends Controller
             'message' => 'Dokumen berhasil di-reject dan dihapus dari server.',
             'severity' => 'success',
         ])->back();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function viewableStatuses(User $user): array
+    {
+        return array_keys(array_filter(
+            self::STATUS_VIEW_PERMISSIONS,
+            fn (string $permission): bool => $user->can($permission)
+        ));
     }
 }
