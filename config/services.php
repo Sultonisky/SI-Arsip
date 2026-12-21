@@ -36,8 +36,10 @@ return [
     ],
 
     'google_drive' => [
-        'credentials_json' => env('GOOGLE_CREDENTIALS_JSON'),
-        'credentials_path' => env('GOOGLE_APPLICATION_CREDENTIALS', storage_path('app/credentials/credentials.json')),
+        'client_id' => env('GOOGLE_OAUTH_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_OAUTH_CLIENT_SECRET'),
+        'redirect_uri' => env('GOOGLE_OAUTH_REDIRECT_URI'),
+        'root_folder_id' => env('GOOGLE_DRIVE_ROOT_FOLDER_ID'),
     ],
 
 ];
