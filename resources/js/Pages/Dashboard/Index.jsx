@@ -37,7 +37,7 @@ export default function DashboardIndex({ archiveSummary }) {
 
                     <DashboardMainGrid
                         archiveSummary={archiveSummary}
-                        canUpload={user.canUpload}
+                        canViewUploadPending={user.canViewUploadPending}
                         pendingUploadsCount={pendingUploadsCount}
                     />
 
