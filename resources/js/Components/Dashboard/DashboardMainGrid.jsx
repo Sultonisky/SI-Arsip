@@ -7,7 +7,7 @@ const numberFormatter = new Intl.NumberFormat('id-ID');
 
 export default function DashboardMainGrid({
     archiveSummary,
-    canUpload,
+    canViewUploadPending,
     pendingUploadsCount,
 }) {
     return (
@@ -22,7 +22,7 @@ export default function DashboardMainGrid({
                         gridTemplateColumns: {
                             xs: '1fr',
                             sm: 'repeat(2, minmax(0, 1fr))',
-                            xl: canUpload
+                            xl: canViewUploadPending
                                 ? 'repeat(3, minmax(0, 1fr))'
                                 : 'repeat(2, minmax(0, 1fr))',
                         },
@@ -41,7 +41,7 @@ export default function DashboardMainGrid({
                         description="Direktori yang sedang aktif"
                         icon={TaskAltRounded}
                     />
-                    {canUpload && (
+                    {canViewUploadPending && (
                         <DashboardStatCard
                             title="Pengajuan menunggu"
                             value={numberFormatter.format(pendingUploadsCount)}

@@ -89,7 +89,7 @@ export function getDashboardMenuItems(user, pendingUploadsCount = 0) {
     return menuDefinitions
         .filter(({ permission }) => {
             if (permission === 'upload') {
-                return user.canUpload;
+                return user.canUpload || user.canViewUploadStatuses;
             }
 
             if (permission === 'manageUsers') {
@@ -105,7 +105,9 @@ export function getDashboardMenuItems(user, pendingUploadsCount = 0) {
         .map(({ id, label, routeName, activeRoute, icon, quickLink, group }) => ({
             id,
             label,
-            href: route(routeName),
+            href: id === 'upload' && user.canUpload && !user.canViewUploadStatuses
+                ? route('upload.create')
+                : route(routeName),
             active: route().current(activeRoute),
             icon,
             badgeCount: id === 'upload' ? pendingUploadsCount : 0,
