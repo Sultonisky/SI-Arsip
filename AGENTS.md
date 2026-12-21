@@ -27,7 +27,8 @@ Arsitektur bounded context direncanakan sebagai arah pengembangan SI-Arsip ke de
 ### Alur Utama
 
 - **Telusuri arsip:** rute `arsip.*` → `ArchiveYearController` atau `ArchiveFileController` → `GoogleDriveService` → halaman `resources/js/Pages/Arsip/`.
-- **Ajukan dan proses upload:** `StoreUploadRequest` memvalidasi pengajuan → `UploadController` menyimpan data `PendingUpload` dan berkas sementara → admin menyetujui atau menolak → persetujuan mengirim berkas ke Google Drive.
+- **Ajukan dan proses upload:** `StoreUploadRequest` memvalidasi pengajuan → `UploadController` menyimpan metadata `PendingUpload` di database dan berkas sementara di `storage/app/private/uploads/pending` → admin menyetujui atau menolak → hanya berkas yang disetujui dikirim ke Google Drive. Database tetap menjadi sumber metadata, akun, dan audit log.
+- **Folder Drive arsip:** folder induk ditetapkan melalui `GOOGLE_DRIVE_ROOT_FOLDER_ID`. Aplikasi membuat struktur `tahun/Surat Masuk atau Surat Keluar/Biasa, Terbatas, atau Rahasia`; ID folder tahun disimpan pada `archive_years.gdrive_folder_id`.
 - **Kelola akun dan akses:** `UserController`, model `User`, seeder role/permission, dan middleware menentukan data serta tindakan yang tersedia bagi pengguna.
 - Role yang tersedia hanya `Super Admin`, `Admin`, dan `User`. Permission diberikan langsung ke pengguna; role `Super Admin` melewati seluruh pemeriksaan Gate.
 
@@ -49,12 +50,12 @@ Prasyarat: PHP sesuai `composer.json`, Composer, Node.js/npm, dan database lokal
 2. Salin `.env.example` menjadi `.env`, lalu sesuaikan konfigurasi database lokal.
 3. Jalankan `php artisan key:generate` dan `php artisan migrate`.
 4. Untuk akun contoh lokal, isi `SEED_DEMO_PASSWORD` dengan password lokal minimal 12 karakter, lalu jalankan `php artisan db:seed`. Seeder akun contoh menolak berjalan di production.
-5. Untuk integrasi Google Drive, siapkan kredensial lokal melalui konfigurasi environment atau `storage/app/credentials/credentials.json`. Jangan commit kredensial.
+5. Untuk integrasi Google Drive, isi `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, dan `GOOGLE_OAUTH_REDIRECT_URI`, lalu isi `GOOGLE_DRIVE_ROOT_FOLDER_ID` dengan ID folder induk arsip. Jalankan migrasi, kemudian hubungkan akun melalui tombol **Hubungkan Google Drive** di halaman Arsip. Refresh token disimpan terenkripsi di database. Jangan commit kredensial.
 6. Jalankan aplikasi dengan `php artisan serve` dan `npm run dev`.
 
 Untuk impor personel yang dijalankan secara eksplisit, simpan JSON lokal di `storage/app/private/personnel.json`, isi `SEED_USERS_PASSWORD`, lalu jalankan `php artisan seed:users`. Setiap record memuat `name`, `email`, `role`, dan `permissions` langsung untuk akun tersebut. Di production, perintah memerlukan `--force`; jangan pernah commit file JSON tersebut. Password awal dibagikan ke akun baru, jadi minta pengguna menggantinya setelah login.
 
-Tanpa file kredensial Google Drive lokal, `ArchiveFileController` menampilkan data contoh untuk halaman daftar arsip. Gunakan konfigurasi dan layanan palsu/mock dalam test; jangan mengandalkan layanan eksternal.
+Jika koneksi OAuth Google Drive belum tersimpan, `ArchiveFileController` menampilkan data contoh untuk halaman daftar arsip. Gunakan konfigurasi dan layanan palsu/mock dalam test; jangan mengandalkan layanan eksternal.
 
 ## Validasi Perubahan
 
