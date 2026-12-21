@@ -9,6 +9,7 @@ use App\Services\GoogleDriveService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -201,6 +202,8 @@ class UploadController extends Controller
 
             // Clean up cache for the classification folder
             $this->driveService->clearFolderCache($classificationFolderId);
+            Cache::forget("gdrive_files_{$archiveYear->id}_{$typeLabel}_{$upload->classification->value}");
+            Cache::forget("gdrive_files_v2_{$archiveYear->id}_{$typeLabel}_{$upload->classification->value}");
 
             // Clean up local file
             Storage::disk('local')->delete($pendingPath);

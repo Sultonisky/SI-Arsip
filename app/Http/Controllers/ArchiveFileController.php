@@ -143,41 +143,60 @@ class ArchiveFileController extends Controller
 
         if ($this->driveService->hasCredentials()) {
             try {
-                $cacheKey = "gdrive_files_{$archiveYear->id}_{$typeLabel}_{$classification}";
+                $cacheKey = "gdrive_files_v2_{$archiveYear->id}_{$typeLabel}_{$classification}";
 
-                $result = Cache::remember($cacheKey, 300, function () use ($archiveYear, $typeLabel, $classificationLabel, $year) {
+                $result = Cache::get($cacheKey);
 
-                    // 1. Find type folder (Surat Masuk / Surat Keluar)
-                    $yearFolderId = $archiveYear->gdrive_folder_id;
+                if (! is_array($result)) {
+                    $result = (function () use ($archiveYear, $typeLabel, $classificationLabel, $year): array {
 
-                    if (str_starts_with($yearFolderId, 'dummy_folder_id_')) {
-                        $yearFolderId = $this->driveService->resolveArchiveYearFolder($archiveYear);
+                        // 1. Find type folder (Surat Masuk / Surat Keluar)
+                        $yearFolderId = $archiveYear->gdrive_folder_id;
+
+                        if (str_starts_with($yearFolderId, 'dummy_folder_id_')) {
+                            $yearFolderId = $this->driveService->resolveArchiveYearFolder($archiveYear);
+                        }
+
+                        $typeFolderId = $this->driveService->getSubfolderIdByName($yearFolderId, $typeLabel);
+
+                        if (! $typeFolderId) {
+                            return [
+                                'files' => [],
+                                'error' => "Folder '{$typeLabel}' tidak ditemukan di dalam Google Drive T.A. {$year}.",
+                            ];
+                        }
+
+                        // 2. Find classification folder (Biasa / Terbatas / Rahasia)
+                        $classFolderId = $this->driveService->getSubfolderIdByName($typeFolderId, ucfirst(strtolower($classificationLabel)));
+
+                        if ($classFolderId) {
+                            return [
+                                'files' => array_map(
+                                    fn (mixed $file): array => [
+                                        'id' => data_get($file, 'id'),
+                                        'name' => data_get($file, 'name'),
+                                        'mimeType' => data_get($file, 'mimeType'),
+                                        'size' => data_get($file, 'size'),
+                                        'createdTime' => data_get($file, 'createdTime'),
+                                        'modifiedTime' => data_get($file, 'modifiedTime'),
+                                        'webViewLink' => data_get($file, 'webViewLink'),
+                                    ],
+                                    array_values($this->driveService->getFilesInFolder($classFolderId)),
+                                ),
+                                'error' => null,
+                            ];
+                        } else {
+                            return [
+                                'files' => [],
+                                'error' => "Folder klasifikasi '{$classificationLabel}' tidak ditemukan di dalam '{$typeLabel}'.",
+                            ];
+                        }
+                    })();
+
+                    if (($result['error'] ?? null) === null) {
+                        Cache::put($cacheKey, $result, 300);
                     }
-
-                    $typeFolderId = $this->driveService->getSubfolderIdByName($yearFolderId, $typeLabel);
-
-                    if (! $typeFolderId) {
-                        return [
-                            'files' => [],
-                            'error' => "Folder '{$typeLabel}' tidak ditemukan di dalam Google Drive T.A. {$year}.",
-                        ];
-                    }
-
-                    // 2. Find classification folder (Biasa / Terbatas / Rahasia)
-                    $classFolderId = $this->driveService->getSubfolderIdByName($typeFolderId, ucfirst(strtolower($classificationLabel)));
-
-                    if ($classFolderId) {
-                        return [
-                            'files' => array_values($this->driveService->getFilesInFolder($classFolderId)),
-                            'error' => null,
-                        ];
-                    } else {
-                        return [
-                            'files' => [],
-                            'error' => "Folder klasifikasi '{$classificationLabel}' tidak ditemukan di dalam '{$typeLabel}'.",
-                        ];
-                    }
-                });
+                }
 
                 $files = $result['files'];
                 $error_message = $result['error'];
@@ -337,6 +356,7 @@ class ArchiveFileController extends Controller
         if ($archiveYear) {
             $typeLabel = strtolower($type) === 'masuk' ? 'Surat Masuk' : 'Surat Keluar';
             Cache::forget("gdrive_files_{$archiveYear->id}_{$typeLabel}_{$classification}");
+            Cache::forget("gdrive_files_v2_{$archiveYear->id}_{$typeLabel}_{$classification}");
 
             $yearFolderId = $archiveYear->gdrive_folder_id;
 
