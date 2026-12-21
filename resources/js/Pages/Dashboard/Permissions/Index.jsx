@@ -7,21 +7,49 @@ const permissionDescriptions = {
     manage_users: 'Mengelola akun pengguna, termasuk data akun, role, dan permission yang diberikan.',
     manage_user_status: 'Mengaktifkan atau menonaktifkan akun pengguna.',
     view_audit_logs: 'Melihat dan mengunduh riwayat aktivitas pengguna di aplikasi.',
-    manage_settings: 'Direncanakan untuk mengubah pengaturan sistem; belum diterapkan pada fitur aplikasi saat ini.',
     manage_archive_years: 'Menambah, mengubah, dan menghapus tahun atau periode arsip.',
-    manage_gdrive_folders: 'Direncanakan untuk mengelola folder Google Drive; belum diterapkan sebagai pemeriksaan akses saat ini.',
-    view_all_archives: 'Direncanakan untuk melihat arsip dari semua bagian; belum diterapkan sebagai pemeriksaan akses saat ini.',
-    view_subbag_archives: 'Direncanakan untuk melihat arsip sesuai bagian pengguna; belum diterapkan sebagai pemeriksaan akses saat ini.',
     create_archive: 'Membuat pengajuan arsip baru untuk diunggah dan diproses.',
     edit_archive: 'Mengubah nama dokumen arsip yang tersimpan.',
     delete_archive: 'Menghapus dokumen arsip dari Google Drive.',
     approve_archive: 'Menyetujui atau menolak pengajuan arsip, termasuk mengirim dokumen yang disetujui ke Google Drive.',
-    download_archive: 'Direncanakan untuk membatasi unduhan arsip; belum diterapkan sebagai pemeriksaan akses saat ini.',
+    view_upload_pending: 'Melihat daftar pengajuan upload yang menunggu persetujuan.',
+    view_upload_approved: 'Melihat riwayat pengajuan upload yang disetujui.',
+    view_upload_rejected: 'Melihat riwayat pengajuan upload yang ditolak.',
     'view-terbatas': 'Melihat dan membuka dokumen dengan klasifikasi Terbatas.',
     'view-rahasia': 'Melihat dan membuka dokumen dengan klasifikasi Rahasia.',
     'upload-dokumen': 'Mengakses menu upload dan mengirim dokumen sebagai pengajuan arsip.',
     'manage-arsip': 'Akses penuh pengelolaan arsip, termasuk mengatur tahun arsip, mengubah atau menghapus dokumen, serta memproses pengajuan.',
 };
+
+const permissionSections = [
+    {
+        title: 'Pengguna & Akses',
+        permissions: ['manage_users', 'manage_user_status'],
+    },
+    {
+        title: 'Pengelolaan Arsip',
+        permissions: ['manage-arsip', 'manage_archive_years', 'edit_archive', 'delete_archive'],
+    },
+    {
+        title: 'Pengajuan Upload',
+        permissions: [
+            'upload-dokumen',
+            'create_archive',
+            'approve_archive',
+            'view_upload_pending',
+            'view_upload_approved',
+            'view_upload_rejected',
+        ],
+    },
+    {
+        title: 'Klasifikasi Dokumen',
+        permissions: ['view-terbatas', 'view-rahasia'],
+    },
+    {
+        title: 'Audit & Aktivitas',
+        permissions: ['view_audit_logs'],
+    },
+];
 
 export default function Index({
     users,
@@ -35,6 +63,22 @@ export default function Index({
     });
     const permissionError = errors.permissions
         ?? Object.entries(errors).find(([key]) => key.startsWith('permissions.'))?.[1];
+    const permissionGroups = permissionSections
+        .map((section) => ({
+            title: section.title,
+            items: permissions.filter((permission) => section.permissions.includes(permission)),
+        }))
+        .filter((section) => section.items.length > 0);
+    const uncategorizedPermissions = permissions.filter((permission) => (
+        !permissionSections.some((section) => section.permissions.includes(permission))
+    ));
+
+    if (uncategorizedPermissions.length > 0) {
+        permissionGroups.push({
+            title: 'Lainnya',
+            items: uncategorizedPermissions,
+        });
+    }
 
     const selectUser = (event) => {
         const userId = event.target.value;
@@ -119,46 +163,64 @@ export default function Index({
                                                 Katalog Permission
                                             </h3>
                                             <p className="mt-1 text-sm text-gray-600">
-                                                Katalog tetap sama. Centang menunjukkan permission yang dimiliki pengguna terpilih.
+                                                Permission dikelompokkan berdasarkan fitur. Centang menunjukkan akses yang dimiliki pengguna terpilih.
                                             </p>
                                         </div>
 
-                                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                            {permissions.map((permission) => {
-                                                const description = permissionDescriptions[permission]
-                                                    ?? 'Deskripsi untuk permission ini belum tersedia.';
-                                                const isManageUsersPermission = permission === 'manage_users';
-                                                const isManageUserStatusPermission = permission === 'manage_user_status';
-                                                const isDisabled = !selectedUser
-                                                    || (isManageUsersPermission && !canAssignManageUsers)
-                                                    || (isManageUserStatusPermission && !canAssignManageUserStatus);
-
-                                                return (
-                                                    <label
-                                                        key={permission}
-                                                        className={`flex items-start gap-3 rounded-lg border border-gray-200 px-4 py-3 text-sm text-gray-700 ${
-                                                            isDisabled ? 'cursor-not-allowed bg-gray-50' : 'cursor-pointer hover:bg-gray-50'
-                                                        }`}
-                                                    >
-                                                        <input
-                                                            type="checkbox"
-                                                            value={permission}
-                                                            checked={Boolean(selectedUser && data.permissions.includes(permission))}
-                                                            disabled={isDisabled}
-                                                            onChange={(event) => handlePermissionChange(permission, event.target.checked)}
-                                                            className="mt-1 h-4 w-4 shrink-0 rounded border-gray-300 text-siarsip-terracotta focus:ring-siarsip-terracotta"
-                                                        />
-                                                        <span>
-                                                            <span className="font-medium text-gray-900">
-                                                                {permission.replace(/[-_]/g, ' ')}
-                                                            </span>
-                                                            <span className="mt-1 block text-xs leading-5 text-gray-600">
-                                                                {description}
-                                                            </span>
+                                        <div className="space-y-5">
+                                            {permissionGroups.map(({ title, items }) => (
+                                                <section
+                                                    key={title}
+                                                    className="rounded-xl border border-gray-200 bg-gray-50/70 p-4 sm:p-5"
+                                                >
+                                                    <div className="mb-3 flex items-center justify-between gap-3">
+                                                        <h4 className="text-sm font-semibold text-gray-900">
+                                                            {title}
+                                                        </h4>
+                                                        <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-xs text-gray-600 ring-1 ring-gray-200">
+                                                            {items.length} {items.length === 1 ? 'permission' : 'permissions'}
                                                         </span>
-                                                    </label>
-                                                );
-                                            })}
+                                                    </div>
+
+                                                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                                        {items.map((permission) => {
+                                                            const description = permissionDescriptions[permission]
+                                                                ?? 'Deskripsi untuk permission ini belum tersedia.';
+                                                            const isManageUsersPermission = permission === 'manage_users';
+                                                            const isManageUserStatusPermission = permission === 'manage_user_status';
+                                                            const isDisabled = !selectedUser
+                                                                || (isManageUsersPermission && !canAssignManageUsers)
+                                                                || (isManageUserStatusPermission && !canAssignManageUserStatus);
+
+                                                            return (
+                                                                <label
+                                                                    key={permission}
+                                                                    className={`flex items-start gap-3 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700 ${
+                                                                        isDisabled ? 'cursor-not-allowed bg-gray-50' : 'cursor-pointer hover:bg-gray-50'
+                                                                    }`}
+                                                                >
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        value={permission}
+                                                                        checked={Boolean(selectedUser && data.permissions.includes(permission))}
+                                                                        disabled={isDisabled}
+                                                                        onChange={(event) => handlePermissionChange(permission, event.target.checked)}
+                                                                        className="mt-1 h-4 w-4 shrink-0 rounded border-gray-300 text-siarsip-terracotta focus:ring-siarsip-terracotta"
+                                                                    />
+                                                                    <span>
+                                                                        <span className="font-medium capitalize text-gray-900">
+                                                                            {permission.replace(/[-_]/g, ' ')}
+                                                                        </span>
+                                                                        <span className="mt-1 block text-xs leading-5 text-gray-600">
+                                                                            {description}
+                                                                        </span>
+                                                                    </span>
+                                                                </label>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                </section>
+                                            ))}
                                         </div>
 
                                         <InputError message={permissionError} className="mt-3" />
