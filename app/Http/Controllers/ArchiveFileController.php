@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\DocumentClassification;
+use App\Models\ArchiveFileStatus;
 use App\Models\ArchiveYear;
 use App\Services\GoogleDriveService;
 use Illuminate\Http\Request;
@@ -24,7 +25,7 @@ class ArchiveFileController extends Controller
     {
         $archiveYear = ArchiveYear::where('year', $year)->first();
 
-        if (! $archiveYear) {
+        if (! $archiveYear || (! $archiveYear->is_active && ! $this->canManageArchive($request))) {
             return Inertia::render('Dashboard/Arsip/NotFound', [
                 'message' => "Direktori arsip untuk tahun {$year} belum tersedia di dalam sistem.",
             ]);
@@ -50,10 +51,17 @@ class ArchiveFileController extends Controller
         ]);
     }
 
-    protected function authorizeFileAccess(Request $request, string $fileId): string
-    {
+    protected function authorizeFileAccess(
+        Request $request,
+        string $fileId,
+        ?string $expectedParentFolderId = null
+    ): string {
         $metadata = $this->driveService->getFileMetadata($fileId);
         $parents = $metadata->getParents();
+
+        if ($expectedParentFolderId !== null) {
+            abort_unless(in_array($expectedParentFolderId, $parents ?? [], true), 404);
+        }
 
         if (empty($parents)) {
             $classification = 'rahasia';
@@ -84,7 +92,7 @@ class ArchiveFileController extends Controller
     {
         $archiveYear = ArchiveYear::where('year', $year)->first();
 
-        if (! $archiveYear) {
+        if (! $archiveYear || (! $archiveYear->is_active && ! $this->canManageArchive($request))) {
             return Inertia::render('Dashboard/Arsip/NotFound', [
                 'message' => "Direktori arsip untuk tahun {$year} belum tersedia di dalam sistem.",
             ]);
@@ -107,6 +115,7 @@ class ArchiveFileController extends Controller
 
         // Access Control
         $user = $request->user();
+        $canManageArchiveFiles = $this->canManageArchiveFiles($request);
         $userCanViewRahasia = $user->can('manage-arsip') || $user->can('view-rahasia');
 
         if ($classification === 'terbatas' && ! $userCanViewRahasia && ! $user->can('view-terbatas')) {
@@ -216,6 +225,27 @@ class ArchiveFileController extends Controller
             ];
         }
 
+        $fileIds = collect($files)
+            ->map(fn (mixed $file): mixed => data_get($file, 'id'))
+            ->filter(fn (mixed $fileId): bool => is_string($fileId) && $fileId !== '')
+            ->all();
+        $fileStatuses = ArchiveFileStatus::query()
+            ->whereIn('google_drive_file_id', $fileIds)
+            ->pluck('is_active', 'google_drive_file_id');
+        $files = collect($files)
+            ->map(function (mixed $file) use ($fileStatuses): array {
+                $fileId = data_get($file, 'id');
+                $file['is_active'] = (bool) $fileStatuses->get($fileId, true);
+
+                return $file;
+            });
+
+        if (! $canManageArchiveFiles) {
+            $files = $files->where('is_active', true);
+        }
+
+        $files = $files->all();
+
         $filteredFiles = collect($files)
             ->filter(function (mixed $file) use ($search, $fileType): bool {
                 $name = (string) data_get($file, 'name', '');
@@ -253,6 +283,7 @@ class ArchiveFileController extends Controller
                 'size' => data_get($file, 'size'),
                 'createdTime' => data_get($file, 'createdTime'),
                 'webViewLink' => data_get($file, 'webViewLink'),
+                'is_active' => data_get($file, 'is_active', true),
             ])
             ->all();
 
@@ -266,6 +297,8 @@ class ArchiveFileController extends Controller
                 'color' => $enumClass->color(),
             ],
             'userCanUpload' => $user->can('upload-dokumen') || $user->can('create_archive'),
+            'userCanManageArchiveFiles' => $canManageArchiveFiles,
+            'userCanEditArchiveFiles' => $user->can('edit_archive') || $user->can('manage-arsip'),
             'files' => $files,
             'pagination' => [
                 'current_page' => $paginator->currentPage(),
@@ -293,18 +326,28 @@ class ArchiveFileController extends Controller
             'Akses ditolak. Anda tidak memiliki izin untuk mengubah nama arsip.'
         );
 
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255',
             'year' => 'required|string',
             'type' => 'required|string|in:masuk,keluar',
             'classification' => 'required|string|in:biasa,terbatas,rahasia',
         ]);
 
-        $this->authorizeFileAccess($request, $id);
+        $this->authorizeFileLocation(
+            $request,
+            $id,
+            $validated['year'],
+            $validated['type'],
+            $validated['classification']
+        );
 
         try {
-            $this->driveService->renameFile($id, $request->name);
-            $this->clearCacheForFolder($request->year, $request->type, $request->classification);
+            $this->driveService->renameFile($id, $validated['name']);
+            $this->clearCacheForFolder(
+                $validated['year'],
+                $validated['type'],
+                $validated['classification']
+            );
 
             return Inertia::flash('toast', [
                 'message' => 'Nama arsip berhasil diubah.',
@@ -318,36 +361,87 @@ class ArchiveFileController extends Controller
         }
     }
 
-    public function destroy(Request $request, string $id)
+    public function updateStatus(Request $request, string $id)
     {
-        abort_unless(
-            $request->user()->can('delete_archive') || $request->user()->can('manage-arsip'),
-            403,
-            'Akses ditolak. Anda tidak memiliki izin untuk menghapus arsip.'
-        );
+        abort_unless($this->canManageArchiveFiles($request), 403);
 
-        $request->validate([
+        $validated = $request->validate([
+            'is_active' => ['required', 'boolean'],
             'year' => 'required|string',
             'type' => 'required|string|in:masuk,keluar',
             'classification' => 'required|string|in:biasa,terbatas,rahasia',
         ]);
 
-        $this->authorizeFileAccess($request, $id);
+        $this->authorizeFileLocation(
+            $request,
+            $id,
+            $validated['year'],
+            $validated['type'],
+            $validated['classification']
+        );
 
-        try {
-            $this->driveService->deleteFile($id);
-            $this->clearCacheForFolder($request->year, $request->type, $request->classification);
+        ArchiveFileStatus::query()->updateOrCreate(
+            ['google_drive_file_id' => $id],
+            ['is_active' => $validated['is_active']]
+        );
 
-            return Inertia::flash('toast', [
-                'message' => 'Arsip berhasil dihapus.',
-                'severity' => 'success',
-            ])->back();
-        } catch (\Exception $e) {
-            return Inertia::flash('toast', [
-                'message' => 'Gagal menghapus arsip: '.$e->getMessage(),
-                'severity' => 'error',
-            ])->back();
+        return Inertia::flash('toast', [
+            'message' => $validated['is_active']
+                ? 'Arsip berhasil diaktifkan.'
+                : 'Arsip berhasil dinonaktifkan.',
+            'severity' => 'success',
+        ])->back();
+    }
+
+    private function authorizeFileLocation(
+        Request $request,
+        string $fileId,
+        string $year,
+        string $type,
+        string $classification
+    ): string {
+        $archiveYear = ArchiveYear::query()->where('year', $year)->firstOrFail();
+
+        abort_unless($archiveYear->is_active || $this->canManageArchive($request), 404);
+
+        $yearFolderId = $archiveYear->gdrive_folder_id;
+
+        if (str_starts_with($yearFolderId, 'dummy_folder_id_')) {
+            $yearFolderId = $this->driveService->resolveArchiveYearFolder($archiveYear);
         }
+
+        $typeLabel = strtolower($type) === 'masuk' ? 'Surat Masuk' : 'Surat Keluar';
+        $typeFolderId = $this->driveService->getSubfolderIdByName($yearFolderId, $typeLabel);
+        abort_if($typeFolderId === null, 404);
+
+        $classificationLabel = DocumentClassification::tryFrom($classification)?->label();
+        abort_if($classificationLabel === null, 404);
+
+        $classificationFolderId = $this->driveService->getSubfolderIdByName(
+            $typeFolderId,
+            ucfirst(strtolower($classificationLabel))
+        );
+        abort_if($classificationFolderId === null, 404);
+
+        return $this->authorizeFileAccess($request, $fileId, $classificationFolderId);
+    }
+
+    private function canManageArchive(Request $request): bool
+    {
+        return $this->canManageArchiveYears($request)
+            || $this->canManageArchiveFiles($request);
+    }
+
+    private function canManageArchiveYears(Request $request): bool
+    {
+        return $request->user()->can('manage_archive_years')
+            || $request->user()->can('manage-arsip');
+    }
+
+    private function canManageArchiveFiles(Request $request): bool
+    {
+        return $request->user()->can('manage_archive_status')
+            || $request->user()->can('manage-arsip');
     }
 
     protected function clearCacheForFolder($year, $type, $classification)
@@ -375,14 +469,27 @@ class ArchiveFileController extends Controller
         }
     }
 
-    public function stream(Request $request, string $id)
-    {
+    public function stream(
+        Request $request,
+        string $id,
+        string $year,
+        string $type,
+        string $classification
+    ) {
         try {
             if (! $this->driveService->hasCredentials()) {
                 abort(404, 'Credentials not found.');
             }
 
-            $this->authorizeFileAccess($request, $id);
+            $this->authorizeFileLocation($request, $id, $year, $type, $classification);
+
+            $fileStatus = ArchiveFileStatus::query()
+                ->where('google_drive_file_id', $id)
+                ->first();
+            abort_if(
+                $fileStatus !== null && ! $fileStatus->is_active && ! $this->canManageArchiveFiles($request),
+                404
+            );
 
             $metadata = $this->driveService->getFileMetadata($id);
             $content = $this->driveService->getFileContent($id);

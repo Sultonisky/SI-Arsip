@@ -166,7 +166,10 @@ class UploadController extends Controller
             403
         );
 
-        $archiveYears = ArchiveYear::orderBy('year', 'desc')->get(['id', 'year', 'title']);
+        $archiveYears = ArchiveYear::query()
+            ->where('is_active', true)
+            ->orderByDesc('year')
+            ->get(['id', 'year', 'title']);
 
         return Inertia::render('Dashboard/Upload/Create', [
             'archiveYears' => $archiveYears,
@@ -215,6 +218,14 @@ class UploadController extends Controller
 
         try {
             $archiveYear = ArchiveYear::query()->where('year', $upload->year)->firstOrFail();
+
+            if (! $archiveYear->is_active) {
+                return Inertia::flash('toast', [
+                    'message' => 'Tahun anggaran tujuan sedang nonaktif. Aktifkan tahun tersebut sebelum menyetujui pengajuan.',
+                    'severity' => 'error',
+                ])->back();
+            }
+
             $pendingPath = 'uploads/pending/'.$upload->stored_filename;
             $localFilePath = Storage::disk('local')->path($pendingPath);
 
@@ -260,9 +271,6 @@ class UploadController extends Controller
             Cache::forget("gdrive_files_{$archiveYear->id}_{$typeLabel}_{$upload->classification->value}");
             Cache::forget("gdrive_files_v2_{$archiveYear->id}_{$typeLabel}_{$upload->classification->value}");
 
-            // Clean up local file
-            Storage::disk('local')->delete($pendingPath);
-
             return Inertia::flash('toast', [
                 'message' => 'Dokumen berhasil di-approve dan diupload ke Google Drive.',
                 'severity' => 'success',
@@ -289,10 +297,8 @@ class UploadController extends Controller
             'rejected_by' => $request->user()->id,
         ]);
 
-        Storage::disk('local')->delete('uploads/pending/'.$upload->stored_filename);
-
         return Inertia::flash('toast', [
-            'message' => 'Dokumen berhasil di-reject dan dihapus dari server.',
+            'message' => 'Dokumen berhasil ditolak dan berkas tetap tersimpan.',
             'severity' => 'success',
         ])->back();
     }

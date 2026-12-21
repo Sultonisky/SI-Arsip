@@ -20,15 +20,20 @@ class ArchiveYearController extends Controller
      */
     public function index(Request $request)
     {
-        $archiveYears = ArchiveYear::query()
-            ->select(['id', 'year', 'title', 'description', 'is_active', 'created_at', 'updated_at'])
-            ->orderByDesc('year')
-            ->get();
         $user = $request->user();
+        $canManageArsip = $user->can('manage_archive_years') || $user->can('manage-arsip');
+        $canViewInactiveArchives = $canManageArsip || $user->can('manage_archive_status');
+        $archiveYearsQuery = ArchiveYear::query()
+            ->select(['id', 'year', 'title', 'description', 'is_active', 'created_at', 'updated_at'])
+            ->orderByDesc('year');
+
+        if (! $canViewInactiveArchives) {
+            $archiveYearsQuery->where('is_active', true);
+        }
 
         return Inertia::render('Dashboard/Arsip/Index', [
-            'archiveYears' => $archiveYears,
-            'canManageArsip' => $user->can('manage_archive_years') || $user->can('manage-arsip'),
+            'archiveYears' => $archiveYearsQuery->get(),
+            'canManageArsip' => $canManageArsip,
             'googleDriveConnected' => $this->driveService->hasCredentials(),
         ]);
     }
@@ -57,7 +62,10 @@ class ArchiveYearController extends Controller
 
         $data['gdrive_folder_id'] = $this->driveService->getOrCreateFolderPath($rootFolderId, [$data['year']]);
 
-        ArchiveYear::create($data);
+        ArchiveYear::create([
+            ...$data,
+            'is_active' => true,
+        ]);
 
         return Inertia::flash('toast', [
             'message' => 'Tahun anggaran berhasil ditambahkan.',
@@ -68,11 +76,11 @@ class ArchiveYearController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $year)
+    public function show(Request $request, string $year)
     {
         $archiveYear = ArchiveYear::where('year', $year)->first();
 
-        if (! $archiveYear) {
+        if (! $archiveYear || (! $archiveYear->is_active && ! $this->canViewInactiveArchives($request))) {
             return Inertia::render('Dashboard/Arsip/NotFound', [
                 'message' => "Direktori arsip untuk tahun {$year} belum tersedia di dalam sistem.",
             ]);
@@ -122,23 +130,34 @@ class ArchiveYearController extends Controller
         ])->back();
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Request $request, $id)
+    public function updateStatus(Request $request, ArchiveYear $archiveYear)
     {
-        $user = $request->user();
-        if (! $user->can('manage_archive_years') && ! $user->can('manage-arsip')) {
-            abort(403);
-        }
+        abort_unless($this->canManageArsip($request), 403);
 
-        $archiveYear = ArchiveYear::findOrFail($id);
-        $archiveYear->delete();
+        $validated = $request->validate([
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $archiveYear->update($validated);
 
         return Inertia::flash('toast', [
-            'message' => 'Tahun anggaran berhasil dihapus.',
+            'message' => $archiveYear->is_active
+                ? 'Tahun anggaran berhasil diaktifkan.'
+                : 'Tahun anggaran berhasil dinonaktifkan.',
             'severity' => 'success',
         ])->back();
+    }
+
+    private function canManageArsip(Request $request): bool
+    {
+        return $request->user()->can('manage_archive_years')
+            || $request->user()->can('manage-arsip');
+    }
+
+    private function canViewInactiveArchives(Request $request): bool
+    {
+        return $this->canManageArsip($request)
+            || $request->user()->can('manage_archive_status');
     }
 
     private function normalizeRootFolderId(mixed $rootFolderId): ?string
