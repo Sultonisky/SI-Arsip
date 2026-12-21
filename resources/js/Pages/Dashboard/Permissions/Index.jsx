@@ -7,10 +7,10 @@ const permissionDescriptions = {
     manage_users: 'Mengelola akun pengguna, termasuk data akun, role, dan permission yang diberikan.',
     manage_user_status: 'Mengaktifkan atau menonaktifkan akun pengguna.',
     view_audit_logs: 'Melihat dan mengunduh riwayat aktivitas pengguna di aplikasi.',
-    manage_archive_years: 'Menambah, mengubah, dan menghapus tahun atau periode arsip.',
+    manage_archive_years: 'Menambah, mengubah, serta mengaktifkan atau menonaktifkan tahun atau periode arsip.',
     create_archive: 'Membuat pengajuan arsip baru untuk diunggah dan diproses.',
     edit_archive: 'Mengubah nama dokumen arsip yang tersimpan.',
-    delete_archive: 'Menghapus dokumen arsip dari Google Drive.',
+    manage_archive_status: 'Mengaktifkan atau menonaktifkan dokumen arsip tanpa menghapus berkas dari Google Drive.',
     approve_archive: 'Menyetujui atau menolak pengajuan arsip, termasuk mengirim dokumen yang disetujui ke Google Drive.',
     view_upload_pending: 'Melihat daftar pengajuan upload yang menunggu persetujuan.',
     view_upload_approved: 'Melihat riwayat pengajuan upload yang disetujui.',
@@ -18,7 +18,11 @@ const permissionDescriptions = {
     'view-terbatas': 'Melihat dan membuka dokumen dengan klasifikasi Terbatas.',
     'view-rahasia': 'Melihat dan membuka dokumen dengan klasifikasi Rahasia.',
     'upload-dokumen': 'Mengakses menu upload dan mengirim dokumen sebagai pengajuan arsip.',
-    'manage-arsip': 'Akses penuh pengelolaan arsip, termasuk mengatur tahun arsip, mengubah atau menghapus dokumen, serta memproses pengajuan.',
+    'manage-arsip': 'Akses penuh pengelolaan arsip, termasuk mengatur status tahun dan dokumen arsip serta memproses pengajuan.',
+};
+
+const permissionLabels = {
+    manage_archive_status: 'Kelola status arsip',
 };
 
 const permissionSections = [
@@ -28,7 +32,7 @@ const permissionSections = [
     },
     {
         title: 'Pengelolaan Arsip',
-        permissions: ['manage-arsip', 'manage_archive_years', 'edit_archive', 'delete_archive'],
+        permissions: ['manage-arsip', 'manage_archive_years', 'edit_archive', 'manage_archive_status'],
     },
     {
         title: 'Pengajuan Upload',
@@ -209,7 +213,7 @@ export default function Index({
                                                                     />
                                                                     <span>
                                                                         <span className="font-medium capitalize text-gray-900">
-                                                                            {permission.replace(/[-_]/g, ' ')}
+                                                                            {permissionLabels[permission] ?? permission.replace(/[-_]/g, ' ')}
                                                                         </span>
                                                                         <span className="mt-1 block text-xs leading-5 text-gray-600">
                                                                             {description}
