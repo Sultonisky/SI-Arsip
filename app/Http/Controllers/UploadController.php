@@ -85,7 +85,6 @@ class UploadController extends Controller
                 'created_at' => $upload->created_at->format('d M Y H:i'),
             ]);
 
-        $archiveYears = ArchiveYear::orderBy('year', 'desc')->get(['id', 'year', 'title', 'gdrive_folder_id']);
         $uploadYears = PendingUpload::query()
             ->pending()
             ->select('year')
@@ -96,7 +95,6 @@ class UploadController extends Controller
 
         return Inertia::render('Dashboard/Upload/Index', [
             'pendingUploads' => $pendingUploads,
-            'archiveYears' => $archiveYears,
             'uploadYears' => $uploadYears,
             'pendingCount' => $pendingCount,
             'filters' => [
@@ -159,17 +157,12 @@ class UploadController extends Controller
             403
         );
 
-        $request->validate([
-            'gdrive_folder_id' => 'required|string',
-        ]);
-
         try {
-            $localFilePath = storage_path('app/private/uploads/pending/'.$upload->stored_filename);
+            $archiveYear = ArchiveYear::query()->where('year', $upload->year)->firstOrFail();
+            $pendingPath = 'uploads/pending/'.$upload->stored_filename;
+            $localFilePath = Storage::disk('local')->path($pendingPath);
 
-            // Wait, storage path might be app/uploads/pending or app/private/uploads/pending depending on Laravel version (11). Let's use Storage::disk('local')->path()
-            $localFilePath = Storage::disk('local')->path('uploads/pending/'.$upload->stored_filename);
-
-            if (! file_exists($localFilePath)) {
+            if (! Storage::disk('local')->exists($pendingPath)) {
                 return Inertia::flash('toast', [
                     'message' => 'File fisik tidak ditemukan di server.',
                     'severity' => 'error',
@@ -180,15 +173,18 @@ class UploadController extends Controller
 
             // Find or create subfolders: type -> classification
             $typeLabel = $upload->type === 'masuk' ? 'Surat Masuk' : 'Surat Keluar';
-
-            // 1. Get/create type folder (Surat Masuk / Surat Keluar)
-            $typeFolderId = $this->driveService->getOrCreateSubfolder($request->gdrive_folder_id, $typeLabel);
-
-            // 2. Get/create classification folder (Biasa / Terbatas / Rahasia)
             $classificationLabel = $upload->classification->label();
-            $classificationFolderId = $this->driveService->getOrCreateSubfolder($typeFolderId, ucfirst(strtolower($classificationLabel)));
+            $yearFolderId = $archiveYear->gdrive_folder_id;
 
-            // 3. Upload file to classification folder
+            if (str_starts_with($yearFolderId, 'dummy_folder_id_')) {
+                $yearFolderId = $this->driveService->resolveArchiveYearFolder($archiveYear);
+            }
+
+            $classificationFolderId = $this->driveService->getOrCreateFolderPath(
+                $yearFolderId,
+                [$typeLabel, ucfirst(strtolower($classificationLabel))]
+            );
+
             $gdriveFileId = $this->driveService->uploadFileToDrive(
                 $classificationFolderId,
                 $localFilePath,
@@ -207,7 +203,7 @@ class UploadController extends Controller
             $this->driveService->clearFolderCache($classificationFolderId);
 
             // Clean up local file
-            Storage::disk('local')->delete('uploads/pending/'.$upload->stored_filename);
+            Storage::disk('local')->delete($pendingPath);
 
             return Inertia::flash('toast', [
                 'message' => 'Dokumen berhasil di-approve dan diupload ke Google Drive.',

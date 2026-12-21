@@ -148,7 +148,13 @@ class ArchiveFileController extends Controller
                 $result = Cache::remember($cacheKey, 300, function () use ($archiveYear, $typeLabel, $classificationLabel, $year) {
 
                     // 1. Find type folder (Surat Masuk / Surat Keluar)
-                    $typeFolderId = $this->driveService->getSubfolderIdByName($archiveYear->gdrive_folder_id, $typeLabel);
+                    $yearFolderId = $archiveYear->gdrive_folder_id;
+
+                    if (str_starts_with($yearFolderId, 'dummy_folder_id_')) {
+                        $yearFolderId = $this->driveService->resolveArchiveYearFolder($archiveYear);
+                    }
+
+                    $typeFolderId = $this->driveService->getSubfolderIdByName($yearFolderId, $typeLabel);
 
                     if (! $typeFolderId) {
                         return [
@@ -332,7 +338,13 @@ class ArchiveFileController extends Controller
             $typeLabel = strtolower($type) === 'masuk' ? 'Surat Masuk' : 'Surat Keluar';
             Cache::forget("gdrive_files_{$archiveYear->id}_{$typeLabel}_{$classification}");
 
-            $typeFolderId = $this->driveService->getSubfolderIdByName($archiveYear->gdrive_folder_id, $typeLabel);
+            $yearFolderId = $archiveYear->gdrive_folder_id;
+
+            if (str_starts_with($yearFolderId, 'dummy_folder_id_')) {
+                $yearFolderId = $this->driveService->resolveArchiveYearFolder($archiveYear);
+            }
+
+            $typeFolderId = $this->driveService->getSubfolderIdByName($yearFolderId, $typeLabel);
             if ($typeFolderId) {
                 $classLabel = DocumentClassification::tryFrom($classification)?->label() ?? ucfirst($classification);
                 $classFolderId = $this->driveService->getSubfolderIdByName($typeFolderId, ucfirst(strtolower($classLabel)));

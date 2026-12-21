@@ -5,22 +5,31 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreArchiveYearRequest;
 use App\Http\Requests\UpdateArchiveYearRequest;
 use App\Models\ArchiveYear;
+use App\Services\GoogleDriveService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class ArchiveYearController extends Controller
 {
+    public function __construct(
+        protected GoogleDriveService $driveService
+    ) {}
+
     /**
      * Display a listing of the resource.
      */
     public function index(Request $request)
     {
-        $archiveYears = ArchiveYear::orderBy('year', 'desc')->get();
+        $archiveYears = ArchiveYear::query()
+            ->select(['id', 'year', 'title', 'description', 'is_active', 'created_at', 'updated_at'])
+            ->orderByDesc('year')
+            ->get();
         $user = $request->user();
 
         return Inertia::render('Dashboard/Arsip/Index', [
             'archiveYears' => $archiveYears,
             'canManageArsip' => $user->can('manage_archive_years') || $user->can('manage-arsip'),
+            'googleDriveConnected' => $this->driveService->hasCredentials(),
         ]);
     }
 
@@ -38,15 +47,15 @@ class ArchiveYearController extends Controller
     public function store(StoreArchiveYearRequest $request)
     {
         $data = $request->validated();
+        $rootFolderId = $this->normalizeRootFolderId(config('services.google_drive.root_folder_id'));
 
-        // Extract Google Drive Folder ID if the user pasted a full URL
-        $gdriveInput = $data['gdrive_folder_id'];
+        abort_unless(
+            $this->driveService->hasCredentials() && $rootFolderId !== null,
+            503,
+            'Google Drive belum dikonfigurasi untuk penyimpanan arsip.'
+        );
 
-        if (preg_match('/folders\/([a-zA-Z0-9_-]+)/', $gdriveInput, $matches)) {
-            $data['gdrive_folder_id'] = $matches[1];
-        } elseif (preg_match('/id=([a-zA-Z0-9_-]+)/', $gdriveInput, $matches)) {
-            $data['gdrive_folder_id'] = $matches[1];
-        }
+        $data['gdrive_folder_id'] = $this->driveService->getOrCreateFolderPath($rootFolderId, [$data['year']]);
 
         ArchiveYear::create($data);
 
@@ -89,13 +98,20 @@ class ArchiveYearController extends Controller
     {
         $data = $request->validated();
 
-        if (isset($data['gdrive_folder_id'])) {
-            $gdriveInput = $data['gdrive_folder_id'];
-            if (preg_match('/folders\/([a-zA-Z0-9_-]+)/', $gdriveInput, $matches)) {
-                $data['gdrive_folder_id'] = $matches[1];
-            } elseif (preg_match('/id=([a-zA-Z0-9_-]+)/', $gdriveInput, $matches)) {
-                $data['gdrive_folder_id'] = $matches[1];
+        if (isset($data['year']) && $data['year'] !== (string) $archiveYear->year) {
+            abort_unless(
+                $this->driveService->hasCredentials(),
+                503,
+                'Google Drive belum dikonfigurasi untuk penyimpanan arsip.'
+            );
+
+            $folderId = $archiveYear->gdrive_folder_id;
+
+            if (str_starts_with($folderId, 'dummy_folder_id_')) {
+                $folderId = $this->driveService->resolveArchiveYearFolder($archiveYear);
             }
+
+            $this->driveService->renameFile($folderId, $data['year']);
         }
 
         $archiveYear->update($data);
@@ -123,5 +139,28 @@ class ArchiveYearController extends Controller
             'message' => 'Tahun anggaran berhasil dihapus.',
             'severity' => 'success',
         ])->back();
+    }
+
+    private function normalizeRootFolderId(mixed $rootFolderId): ?string
+    {
+        if (! is_string($rootFolderId)) {
+            return null;
+        }
+
+        $rootFolderId = trim($rootFolderId);
+
+        if ($rootFolderId === '') {
+            return null;
+        }
+
+        if (preg_match('/\/folders\/([a-zA-Z0-9_-]+)/', $rootFolderId, $matches) === 1) {
+            return $matches[1];
+        }
+
+        if (preg_match('/[?&]id=([a-zA-Z0-9_-]+)/', $rootFolderId, $matches) === 1) {
+            return $matches[1];
+        }
+
+        return $rootFolderId;
     }
 }
